@@ -109,16 +109,16 @@ export const Sidebar: React.FC<SidebarProps> = ({
           isCollapsed ? 'justify-center px-0' : 'gap-2.5 px-2.5'
         } ${
           isActive
-            ? 'bg-[#182030] text-[#F1F5F9] font-medium'
-            : 'text-[#94A3B8] hover:bg-[#182030]/60 hover:text-[#F1F5F9] font-normal'
+            ? 'bg-[#EFF6FF] text-[#1D4ED8] font-semibold'
+            : 'text-[#475569] hover:bg-[#F8FAFC] hover:text-[#0F172A] font-medium'
         }`}
       >
         {isActive && (
-          <span className="absolute left-0 top-1.5 bottom-1.5 w-[2px] rounded-r bg-[#3B82F6]" />
+          <span className="absolute left-0 top-1 bottom-1 w-[3px] rounded-r bg-[#1D4ED8]" />
         )}
         <Icon
           className={`h-4 w-4 shrink-0 transition-colors ${
-            isActive ? 'text-[#3B82F6]' : 'text-[#64748B] group-hover:text-[#94A3B8]'
+            isActive ? 'text-[#1D4ED8]' : 'text-[#64748B] group-hover:text-[#334155]'
           }`}
         />
         {!isCollapsed && <span className="truncate">{item.label}</span>}
@@ -131,27 +131,27 @@ export const Sidebar: React.FC<SidebarProps> = ({
       {/* Mobile backdrop */}
       {isOpenMobile && (
         <div
-          className="fixed inset-0 z-40 bg-black/70 backdrop-blur-xs lg:hidden"
+          className="fixed inset-0 z-40 bg-[#0F172A]/40 backdrop-blur-xs lg:hidden"
           onClick={onCloseMobile}
         />
       )}
 
       <aside
-        className={`fixed top-0 bottom-0 left-0 z-50 flex flex-col border-r border-[#1E293B] bg-[#111622] text-[#F1F5F9] transition-[width,transform] duration-200 lg:static lg:translate-x-0 ${
+        className={`fixed top-0 bottom-0 left-0 z-50 flex flex-col border-r border-[#E2E8F0] bg-[#FFFFFF] text-[#0F172A] transition-[width,transform] duration-200 lg:static lg:translate-x-0 ${
           isOpenMobile ? 'translate-x-0' : '-translate-x-full'
         } ${isCollapsed ? 'w-[220px] lg:w-16' : 'w-[220px]'}`}
       >
         {/* Top Brand & Collapse Row (48px aligned with Topbar) */}
         <div
-          className={`flex h-12 shrink-0 items-center border-b border-[#1E293B] ${
+          className={`flex h-12 shrink-0 items-center border-b border-[#E2E8F0] ${
             isCollapsed ? 'justify-between px-3 lg:justify-center lg:px-2' : 'justify-between px-3'
           }`}
         >
           <div className={`flex items-center gap-2.5 min-w-0 ${isCollapsed ? 'lg:hidden' : ''}`}>
-            <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-[6px] bg-[#3B82F6]/15 border border-[#3B82F6]/30 text-[#3B82F6]">
+            <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-[6px] bg-[#EFF6FF] border border-[#BFDBFE] text-[#1D4ED8]">
               <Activity className="h-4 w-4" />
             </div>
-            <span className="truncate text-[13px] font-semibold tracking-tight text-[#F1F5F9]">
+            <span className="truncate text-[13px] font-semibold tracking-tight text-[#0F172A]">
               Analytics Studio
             </span>
           </div>
@@ -159,7 +159,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
           {/* Desktop Collapse / Expand Toggle */}
           <button
             onClick={onToggleCollapse}
-            className="hidden lg:inline-flex h-7 w-7 items-center justify-center rounded-[6px] text-[#64748B] hover:bg-[#182030] hover:text-[#F1F5F9] transition-colors cursor-pointer"
+            className="hidden lg:inline-flex h-7 w-7 items-center justify-center rounded-[6px] text-[#64748B] hover:bg-[#F1F5F9] hover:text-[#0F172A] transition-colors cursor-pointer"
             title={isCollapsed ? 'Expandir barra lateral' : 'Colapsar barra lateral'}
           >
             {isCollapsed ? (
@@ -172,7 +172,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
           {/* Mobile Close Button */}
           <button
             onClick={onCloseMobile}
-            className="inline-flex lg:hidden h-7 w-7 items-center justify-center rounded-[6px] text-[#94A3B8] hover:bg-[#182030] hover:text-[#F1F5F9] transition-colors"
+            className="inline-flex lg:hidden h-7 w-7 items-center justify-center rounded-[6px] text-[#64748B] hover:bg-[#F1F5F9] hover:text-[#0F172A] transition-colors"
             aria-label="Cerrar menú"
           >
             <X className="h-4 w-4" />
@@ -193,10 +193,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
 
           {/* ADMINISTRACIÓN (Admin only) */}
           {isAdmin && (
-            <div>
-              {isCollapsed ? (
-                <div className="mx-2 my-2 border-t border-[#1E293B]" />
-              ) : (
+            <div className="border-t border-[#E2E8F0] pt-3">
+              {!isCollapsed && (
                 <div className="px-2.5 pb-1.5 text-[10px] font-semibold uppercase tracking-[0.08em] text-[#64748B]">
                   Administración
                 </div>
@@ -207,19 +205,19 @@ export const Sidebar: React.FC<SidebarProps> = ({
         </div>
 
         {/* Compact 1-Row User Footer (Sole Logout Control) */}
-        <div className="shrink-0 border-t border-[#1E293B] p-2">
+        <div className="shrink-0 border-t border-[#E2E8F0] p-2">
           {isCollapsed ? (
             <div className="hidden lg:flex flex-col items-center gap-1.5">
               <div
-                title={`${displayName} · ${isAdmin ? 'Admin' : 'Comercial'}`}
-                className="flex h-7 w-7 items-center justify-center rounded-[6px] border border-[#1E293B] bg-[#182030] text-[11px] font-semibold text-[#F1F5F9]"
+                title={`${displayName} · ${isAdmin ? 'Administrador' : 'Comercial'}`}
+                className="flex h-7 w-7 items-center justify-center rounded-[6px] border border-[#E2E8F0] bg-[#F1F5F9] text-[11px] font-semibold text-[#0F172A]"
               >
                 {initials}
               </div>
               <button
                 onClick={onLogout}
                 title="Cerrar sesión"
-                className="flex h-7 w-7 items-center justify-center rounded-[6px] text-[#94A3B8] hover:bg-[#182030] hover:text-[#EF4444] transition-colors cursor-pointer"
+                className="flex h-7 w-7 items-center justify-center rounded-[6px] text-[#64748B] hover:bg-[#FEE2E2] hover:text-[#B91C1C] transition-colors cursor-pointer"
               >
                 <LogOut className="h-4 w-4" />
               </button>
@@ -228,11 +226,11 @@ export const Sidebar: React.FC<SidebarProps> = ({
 
           <div className={`${isCollapsed ? 'flex lg:hidden' : 'flex'} items-center justify-between gap-2 rounded-[6px] px-1.5 py-1`}>
             <div className="flex items-center gap-2 min-w-0">
-              <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-[6px] border border-[#1E293B] bg-[#182030] text-[11px] font-semibold text-[#F1F5F9]">
+              <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-[6px] border border-[#E2E8F0] bg-[#F1F5F9] text-[11px] font-semibold text-[#0F172A]">
                 {initials}
               </div>
               <div className="min-w-0">
-                <div className="truncate text-xs font-medium text-[#F1F5F9] leading-tight">
+                <div className="truncate text-xs font-semibold text-[#0F172A] leading-tight">
                   {displayName}
                 </div>
                 <div className="truncate text-[10px] text-[#64748B] leading-tight">
@@ -244,7 +242,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
             <button
               onClick={onLogout}
               title="Cerrar sesión"
-              className="inline-flex h-7 shrink-0 items-center gap-1 rounded-[6px] px-1.5 text-xs text-[#94A3B8] hover:bg-[#182030] hover:text-[#EF4444] transition-colors cursor-pointer"
+              className="inline-flex h-7 shrink-0 items-center gap-1 rounded-[6px] px-1.5 text-xs text-[#64748B] hover:bg-[#FEE2E2] hover:text-[#B91C1C] transition-colors cursor-pointer"
             >
               <LogOut className="h-3.5 w-3.5" />
               <span className="text-[11px] font-medium">Salir</span>

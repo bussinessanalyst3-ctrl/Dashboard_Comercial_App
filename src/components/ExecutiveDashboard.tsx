@@ -17,6 +17,11 @@ import { VarianceChart } from './analytics/VarianceChart';
 import { ParetoChart } from './analytics/ParetoChart';
 import { CommercialDiagnosisTable } from './analytics/CommercialDiagnosisTable';
 import {
+  CHART_TOOLTIP_STYLE,
+  CHART_TOOLTIP_LABEL_STYLE,
+  CHART_GRID_STROKE
+} from './analytics/AnalyticsEmptyState';
+import {
   XAxis,
   YAxis,
   CartesianGrid,
@@ -64,6 +69,7 @@ export const ExecutiveDashboard: React.FC<ExecutiveDashboardProps> = ({
   const [selectedMetric, setSelectedMetric] = useState<'facturacion' | 'toneladas'>('facturacion');
 
   const isProductFiltered = filters.producto !== 'TODOS';
+  const seriesColor = selectedMetric === 'facturacion' ? '#1D4ED8' : '#0D9488';
 
   // Find previous and YoY points for comparative momentum
   const currentIdx = timeline.findIndex(t => t.periodo === filters.periodo);
@@ -77,12 +83,12 @@ export const ExecutiveDashboard: React.FC<ExecutiveDashboardProps> = ({
     <div className="space-y-3.5">
       {/* Empty State Notice if Data Wiped */}
       {totalVentasCount === 0 && (
-        <div className="rounded-[8px] border border-[#3B82F6]/30 bg-[#111622] px-4 py-3 text-xs">
-          <div className="flex items-center gap-2 font-semibold text-[#F1F5F9]">
-            <Layers className="h-4 w-4 text-[#3B82F6]" />
+        <div className="rounded-[8px] border border-[#BFDBFE] bg-[#EFF6FF] px-4 py-3 text-xs">
+          <div className="flex items-center gap-2 font-semibold text-[#0F172A]">
+            <Layers className="h-4 w-4 text-[#1D4ED8]" />
             Sin registros visibles para la selección actual
           </div>
-          <p className="mt-1 text-[#94A3B8] leading-relaxed">
+          <p className="mt-1 text-[#475569] leading-relaxed">
             Ajusta los filtros activos o carga tu archivo comercial mensual desde <strong>Data Management</strong>.
           </p>
         </div>
@@ -112,23 +118,27 @@ export const ExecutiveDashboard: React.FC<ExecutiveDashboardProps> = ({
         {/* ROW 1: EVOLUCIÓN MULTIMENSUAL + DESVIACIÓN NETA POR ZONA */}
         <div className="grid grid-cols-1 gap-3.5 lg:grid-cols-12">
           {/* Time-Series Chart (7 cols) */}
-          <div className="lg:col-span-7 rounded-[8px] border border-[#1E293B] bg-[#111622] p-4">
-            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#1E293B] pb-2.5 mb-3">
+          <div className="lg:col-span-7 rounded-[8px] border border-[#E2E8F0] bg-[#FFFFFF] p-4 shadow-[0_1px_2px_rgba(15,23,42,0.04)]">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E2E8F0] pb-2.5 mb-3">
               <div>
-                <h3 className="text-xs font-semibold tracking-tight text-[#F1F5F9]">
+                <h3 className="text-xs font-semibold tracking-tight text-[#0F172A]">
                   Evolución Multimensual · Real vs. Meta
                 </h3>
                 <p className="text-[11px] text-[#64748B]">
-                  Tendencia histórica por período
+                  Tendencia histórica de {selectedMetric === 'facturacion' ? 'facturación (PYG)' : 'volumen (Ton)'} por período
                 </p>
               </div>
 
-              <div className="flex items-center gap-3 text-[11px] text-[#94A3B8]">
+              <div className="flex items-center gap-3 text-[11px] font-medium text-[#475569]">
                 <span className="inline-flex items-center gap-1.5">
-                  <span className="h-0.5 w-3.5 rounded-full bg-[#3B82F6]" /> Real
+                  <span
+                    className="h-0.5 w-3.5 rounded-full"
+                    style={{ backgroundColor: seriesColor }}
+                  />{' '}
+                  Real
                 </span>
                 <span className="inline-flex items-center gap-1.5">
-                  <span className="h-0.5 w-3.5 border-b border-dashed border-[#64748B]" /> Meta
+                  <span className="h-0.5 w-3.5 border-b-[1.5px] border-dashed border-[#94A3B8]" /> Meta
                 </span>
               </div>
             </div>
@@ -146,17 +156,17 @@ export const ExecutiveDashboard: React.FC<ExecutiveDashboardProps> = ({
                   margin={{ top: 8, right: 12, left: -8, bottom: 0 }}
                 >
                   <defs>
-                    <linearGradient id="realGradient" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="5%" stopColor="#3B82F6" stopOpacity={0.08} />
-                      <stop offset="95%" stopColor="#3B82F6" stopOpacity={0.0} />
+                    <linearGradient id="realGradientLight" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="5%" stopColor={seriesColor} stopOpacity={0.06} />
+                      <stop offset="95%" stopColor={seriesColor} stopOpacity={0.0} />
                     </linearGradient>
                   </defs>
-                  <CartesianGrid stroke="rgba(255,255,255,0.05)" vertical={false} />
+                  <CartesianGrid stroke={CHART_GRID_STROKE} vertical={false} />
                   <XAxis
                     dataKey="name"
-                    axisLine={{ stroke: '#1E293B' }}
+                    axisLine={{ stroke: '#E2E8F0' }}
                     tickLine={false}
-                    tick={{ fontSize: 11, fill: '#94A3B8' }}
+                    tick={{ fontSize: 11, fill: '#64748B' }}
                   />
                   <YAxis
                     axisLine={false}
@@ -175,19 +185,13 @@ export const ExecutiveDashboard: React.FC<ExecutiveDashboardProps> = ({
                         : formatTons(Number(val), 2),
                       name === 'Real' ? 'Venta Real' : 'Meta del Período'
                     ]}
-                    contentStyle={{
-                      backgroundColor: '#0F172A',
-                      border: '1px solid #334155',
-                      borderRadius: '6px',
-                      color: '#F1F5F9',
-                      fontSize: '12px'
-                    }}
-                    labelStyle={{ color: '#94A3B8', marginBottom: '4px', fontWeight: 500 }}
+                    contentStyle={CHART_TOOLTIP_STYLE}
+                    labelStyle={CHART_TOOLTIP_LABEL_STYLE}
                   />
                   <Area
                     type="monotone"
                     dataKey="Objetivo"
-                    stroke="#64748B"
+                    stroke="#94A3B8"
                     strokeWidth={1.5}
                     strokeDasharray="4 4"
                     fill="none"
@@ -195,9 +199,9 @@ export const ExecutiveDashboard: React.FC<ExecutiveDashboardProps> = ({
                   <Area
                     type="monotone"
                     dataKey="Real"
-                    stroke="#3B82F6"
+                    stroke={seriesColor}
                     strokeWidth={2}
-                    fill="url(#realGradient)"
+                    fill="url(#realGradientLight)"
                   />
                 </AreaChart>
               </ResponsiveContainer>
@@ -228,66 +232,84 @@ export const ExecutiveDashboard: React.FC<ExecutiveDashboardProps> = ({
           </div>
 
           {/* Supervisor Efficiency Summary (5 cols) */}
-          <div className="lg:col-span-5 rounded-[8px] border border-[#1E293B] bg-[#111622] p-4">
-            <div className="flex items-center justify-between border-b border-[#1E293B] pb-2.5 mb-3">
+          <div className="lg:col-span-5 rounded-[8px] border border-[#E2E8F0] bg-[#FFFFFF] p-4 shadow-[0_1px_2px_rgba(15,23,42,0.04)]">
+            <div className="flex items-center justify-between border-b border-[#E2E8F0] pb-2.5 mb-2">
               <div>
-                <h3 className="text-xs font-semibold tracking-tight text-[#F1F5F9]">
+                <h3 className="text-xs font-semibold tracking-tight text-[#0F172A]">
                   Desempeño por Supervisión
                 </h3>
                 <p className="text-[11px] text-[#64748B]">
                   Cumplimiento de metas por equipo comercial
                 </p>
               </div>
-              <span className="text-[11px] font-medium text-[#94A3B8] tabular-nums">
+              <span className="rounded-[4px] bg-[#F1F5F9] px-1.5 py-0.5 text-[11px] font-medium text-[#475569] tabular-nums">
                 {supervisorAggs.length} supervisores
               </span>
             </div>
 
-            <div className="divide-y divide-[#1E293B]">
+            <div className="divide-y divide-[#F1F5F9]">
               {supervisorAggs.map((sup, idx) => {
-                const cFact = sup.cumplimientoFact || 0;
-                const isOver = cFact >= 100;
-                const isWarning = cFact < 90;
+                const cFact = sup.cumplimientoFact ?? 0;
+                const badgeClass =
+                  sup.cumplimientoFact === null
+                    ? 'bg-[#F1F5F9] text-[#334155]'
+                    : cFact >= 100
+                    ? 'bg-[#DCFCE7] text-[#15803D]'
+                    : cFact >= 85
+                    ? 'bg-[#FEF3C7] text-[#B45309]'
+                    : 'bg-[#FEE2E2] text-[#B91C1C]';
+                const barClass =
+                  sup.cumplimientoFact === null
+                    ? 'bg-[#2563EB]'
+                    : cFact >= 100
+                    ? 'bg-[#16A34A]'
+                    : cFact >= 85
+                    ? 'bg-[#D97706]'
+                    : 'bg-[#DC2626]';
 
                 return (
                   <button
                     key={sup.clave}
                     type="button"
                     onClick={() => onSelectSupervisor(sup.clave)}
-                    className="w-full py-2.5 px-1.5 text-left hover:bg-[#182030] rounded-[4px] cursor-pointer transition-colors"
+                    className="w-full py-2.5 px-1.5 text-left hover:bg-[#F8FAFC] rounded-[4px] cursor-pointer transition-colors"
                   >
                     <div className="flex items-center justify-between gap-2 text-xs mb-1">
                       <div className="flex items-center gap-2 min-w-0">
-                        <span className="text-[11px] text-[#64748B] tabular-nums w-4">{idx + 1}.</span>
-                        <span className="font-medium text-[#F1F5F9] truncate" title={sup.nombre}>
+                        <span className="text-[11px] font-medium text-[#64748B] tabular-nums w-4">
+                          {idx + 1}.
+                        </span>
+                        <span className="font-medium text-[#0F172A] truncate" title={sup.nombre}>
                           {sup.nombre}
                         </span>
                       </div>
                       <span
-                        className={`tabular-nums font-semibold shrink-0 ${
-                          isOver ? 'text-[#10B981]' : isWarning ? 'text-[#EF4444]' : 'text-[#3B82F6]'
-                        }`}
+                        className={`inline-flex shrink-0 items-center rounded-[4px] px-1.5 py-0.5 text-[11px] font-semibold tabular-nums ${badgeClass}`}
                       >
                         {formatPercent(sup.cumplimientoFact)}
                       </span>
                     </div>
 
-                    <div className="flex items-center justify-between text-[11px] text-[#94A3B8] tabular-nums pl-6 mb-1.5">
-                      <span>Real: {formatGuaranies(sup.realFact, true)}</span>
+                    <div className="flex items-center justify-between text-[11px] text-[#64748B] tabular-nums pl-6 mb-1.5">
+                      <span>
+                        Real: <span className="font-medium text-[#334155]">{formatGuaranies(sup.realFact, true)}</span>
+                      </span>
                       <span>Meta: {formatGuaranies(sup.objetivoFact, true)}</span>
-                      <span className={sup.deltaFact >= 0 ? 'text-[#10B981]' : 'text-[#EF4444]'}>
-                        {sup.deltaFact > 0 ? '+' : ''}
+                      <span
+                        className={`font-semibold ${
+                          sup.deltaFact >= 0 ? 'text-[#15803D]' : 'text-[#B91C1C]'
+                        }`}
+                      >
+                        {sup.deltaFact >= 0 ? '▲' : '▼'} {sup.deltaFact > 0 ? '+' : ''}
                         {formatGuaranies(sup.deltaFact, true)}
                       </span>
                     </div>
 
                     <div className="pl-6">
-                      <div className="h-1 w-full bg-[#182030] rounded-full overflow-hidden">
+                      <div className="h-[5px] w-full bg-[#E2E8F0] rounded-full overflow-hidden">
                         <div
-                          className={`h-full rounded-full transition-all duration-500 ${
-                            isOver ? 'bg-[#10B981]' : isWarning ? 'bg-[#EF4444]' : 'bg-[#3B82F6]'
-                          }`}
-                          style={{ width: `${Math.min(cFact, 100)}%` }}
+                          className={`h-full rounded-full transition-all duration-500 ${barClass}`}
+                          style={{ width: `${Math.min(Math.max(cFact, 0), 100)}%` }}
                         />
                       </div>
                     </div>

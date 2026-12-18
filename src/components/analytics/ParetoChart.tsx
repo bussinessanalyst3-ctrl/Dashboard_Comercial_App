@@ -5,6 +5,7 @@ import {
   CHART_TOOLTIP_STYLE,
   CHART_TOOLTIP_LABEL_STYLE,
   CHART_GRID_STROKE,
+  CHART_CURSOR_FILL,
   AnalyticsEmptyState
 } from './AnalyticsEmptyState';
 import {
@@ -50,10 +51,10 @@ export const ParetoChart: React.FC<ParetoChartProps> = ({
   });
 
   return (
-    <div className="flex h-full flex-col rounded-[8px] border border-[#1E293B] bg-[#111622] p-4">
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#1E293B] pb-2.5 mb-3">
+    <div className="flex h-full flex-col rounded-[8px] border border-[#E2E8F0] bg-[#FFFFFF] p-4 shadow-[0_1px_2px_rgba(15,23,42,0.04)]">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E2E8F0] pb-2.5 mb-3">
         <div>
-          <h3 className="text-xs font-semibold tracking-tight text-[#F1F5F9]">
+          <h3 className="text-xs font-semibold tracking-tight text-[#0F172A]">
             {title}
           </h3>
           <p className="text-[11px] text-[#64748B]">
@@ -61,12 +62,12 @@ export const ParetoChart: React.FC<ParetoChartProps> = ({
           </p>
         </div>
 
-        <div className="flex items-center gap-3 text-[11px] text-[#94A3B8]">
+        <div className="flex items-center gap-3 text-[11px] font-medium text-[#475569]">
           <span className="inline-flex items-center gap-1.5">
-            <span className="h-2.5 w-2.5 rounded-[2px] bg-[#3B82F6]" /> Facturación
+            <span className="h-2.5 w-2.5 rounded-[2px] bg-[#1D4ED8]" /> Facturación
           </span>
           <span className="inline-flex items-center gap-1.5">
-            <span className="h-0.5 w-3.5 rounded-full bg-[#F59E0B]" /> Acumulado %
+            <span className="h-0.5 w-3.5 rounded-full bg-[#D97706]" /> Acumulado %
           </span>
         </div>
       </div>
@@ -87,9 +88,9 @@ export const ParetoChart: React.FC<ParetoChartProps> = ({
                 textAnchor="end"
                 interval={0}
                 height={42}
-                axisLine={{ stroke: '#1E293B' }}
+                axisLine={{ stroke: '#E2E8F0' }}
                 tickLine={false}
-                tick={{ fontSize: 10, fill: '#94A3B8' }}
+                tick={{ fontSize: 10, fill: '#64748B' }}
               />
               <YAxis
                 yAxisId="left"
@@ -104,24 +105,24 @@ export const ParetoChart: React.FC<ParetoChartProps> = ({
                 domain={[0, 100]}
                 axisLine={false}
                 tickLine={false}
-                tick={{ fontSize: 11, fill: '#F59E0B' }}
+                tick={{ fontSize: 11, fill: '#B45309' }}
                 tickFormatter={v => `${v}%`}
               />
               <ReferenceLine
                 yAxisId="right"
                 y={80}
-                stroke="#F59E0B"
-                strokeOpacity={0.65}
+                stroke="#94A3B8"
                 strokeDasharray="4 4"
                 label={{
                   value: '80%',
-                  fill: '#F59E0B',
+                  fill: '#64748B',
                   fontSize: 10,
+                  fontWeight: 600,
                   position: 'insideTopRight'
                 }}
               />
               <Tooltip
-                cursor={{ fill: 'rgba(255,255,255,0.03)' }}
+                cursor={{ fill: CHART_CURSOR_FILL }}
                 formatter={(_val: any, name: any, item: any) => {
                   const p = item.payload;
                   if (name === 'facturacionM') {
@@ -141,8 +142,8 @@ export const ParetoChart: React.FC<ParetoChartProps> = ({
               <Bar
                 yAxisId="left"
                 dataKey="facturacionM"
-                fill="#3B82F6"
-                fillOpacity={0.85}
+                fill="#1D4ED8"
+                fillOpacity={0.9}
                 maxBarSize={32}
                 radius={[3, 3, 0, 0]}
                 onClick={(e: any) => {
@@ -154,10 +155,10 @@ export const ParetoChart: React.FC<ParetoChartProps> = ({
                 yAxisId="right"
                 type="monotone"
                 dataKey="cumPct"
-                stroke="#F59E0B"
+                stroke="#D97706"
                 strokeWidth={2}
-                dot={{ r: 2.5, fill: '#F59E0B', strokeWidth: 0 }}
-                activeDot={{ r: 4, fill: '#F59E0B' }}
+                dot={{ r: 2.5, fill: '#D97706', strokeWidth: 0 }}
+                activeDot={{ r: 4, fill: '#D97706' }}
               />
             </ComposedChart>
           </ResponsiveContainer>

@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { AuditLog, ImportBatch } from '../types/commercial';
-import { History, Shield, CheckCircle2, AlertCircle, Clock, Search, Download } from 'lucide-react';
+import { CheckCircle2, Search, Download } from 'lucide-react';
 import * as XLSX from 'xlsx';
 
 interface AuditLogViewProps {
@@ -73,15 +73,15 @@ export const AuditLogView: React.FC<AuditLogViewProps> = ({ batches, auditLogs }
   return (
     <div className="space-y-4">
       {/* Header */}
-      <div className="rounded-lg border border-[#374151] bg-[#1F2937] p-5 shadow-sm">
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 border-b border-[#374151] pb-4">
+      <div className="rounded-[8px] border border-[#E2E8F0] bg-[#FFFFFF] p-5 shadow-[0_1px_2px_rgba(15,23,42,0.04)]">
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 border-b border-[#E2E8F0] pb-4">
           <div>
-            <div className="flex items-center gap-2 text-[10px] font-semibold text-[#9CA3AF] uppercase tracking-wider">
+            <div className="flex items-center gap-2 text-[10px] font-semibold text-[#64748B] uppercase tracking-wider">
               <span>TRAZABILIDAD Y GOBERNANZA</span>
               <span>/</span>
-              <span className="text-[#3B82F6] font-bold">BITÁCORA INMUTABLE</span>
+              <span className="text-[#1D4ED8] font-bold">BITÁCORA INMUTABLE</span>
             </div>
-            <h2 className="mt-1 text-base font-bold text-[#F9FAFB]">
+            <h2 className="mt-1 text-base font-bold text-[#0F172A]">
               Auditoría de Cargas, Lotes & Registro de Modificaciones
             </h2>
           </div>
@@ -89,9 +89,9 @@ export const AuditLogView: React.FC<AuditLogViewProps> = ({ batches, auditLogs }
           <div className="flex items-center gap-2">
             <button
               onClick={exportAudit}
-              className="inline-flex items-center gap-1.5 rounded-md border border-[#374151] bg-[#111827] px-3 py-1.5 text-xs font-semibold text-[#D1D5DB] hover:text-[#F9FAFB] hover:border-[#4B5563] transition-colors cursor-pointer"
+              className="inline-flex items-center gap-1.5 rounded-[6px] border border-[#CBD5E1] bg-[#FFFFFF] px-3 py-1.5 text-xs font-semibold text-[#334155] hover:bg-[#F8FAFC] hover:text-[#0F172A] transition-colors cursor-pointer"
             >
-              <Download className="h-3.5 w-3.5 text-[#9CA3AF]" />
+              <Download className="h-3.5 w-3.5 text-[#64748B]" />
               Exportar Auditoría (.xlsx)
             </button>
           </div>
@@ -99,23 +99,23 @@ export const AuditLogView: React.FC<AuditLogViewProps> = ({ batches, auditLogs }
 
         {/* Switcher & Search */}
         <div className="mt-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-          <div className="flex items-center gap-1 p-1 bg-[#111827] border border-[#374151] rounded-lg">
+          <div className="inline-flex items-center gap-1 p-1 bg-[#E2E8F0] rounded-[6px] w-fit">
             <button
               onClick={() => setActiveTab('batches')}
-              className={`px-3 py-1.5 text-xs font-semibold rounded-md transition-all cursor-pointer ${
+              className={`px-3 py-1.5 text-xs font-semibold rounded-[5px] transition-all cursor-pointer tabular-nums ${
                 activeTab === 'batches'
-                  ? 'bg-[#3B82F6] text-white shadow-xs'
-                  : 'text-[#9CA3AF] hover:text-[#F9FAFB] hover:bg-[#1F2937]'
+                  ? 'bg-[#FFFFFF] text-[#0F172A] shadow-[0_1px_2px_rgba(15,23,42,0.08)]'
+                  : 'text-[#475569] hover:text-[#0F172A]'
               }`}
             >
               Lotes de Carga ({batches.length})
             </button>
             <button
               onClick={() => setActiveTab('audit')}
-              className={`px-3 py-1.5 text-xs font-semibold rounded-md transition-all cursor-pointer ${
+              className={`px-3 py-1.5 text-xs font-semibold rounded-[5px] transition-all cursor-pointer tabular-nums ${
                 activeTab === 'audit'
-                  ? 'bg-[#3B82F6] text-white shadow-xs'
-                  : 'text-[#9CA3AF] hover:text-[#F9FAFB] hover:bg-[#1F2937]'
+                  ? 'bg-[#FFFFFF] text-[#0F172A] shadow-[0_1px_2px_rgba(15,23,42,0.08)]'
+                  : 'text-[#475569] hover:text-[#0F172A]'
               }`}
             >
               Bitácora de Acciones ({auditLogs.length})
@@ -123,25 +123,25 @@ export const AuditLogView: React.FC<AuditLogViewProps> = ({ batches, auditLogs }
           </div>
 
           <div className="relative">
-            <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-[#9CA3AF]" />
+            <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-[#64748B]" />
             <input
               type="text"
               placeholder="Buscar en auditoría..."
               value={search}
               onChange={e => setSearch(e.target.value)}
-              className="h-9 w-60 rounded-md border border-[#374151] bg-[#111827] pl-8 pr-3 text-xs text-[#F9FAFB] placeholder:text-[#6B7280] focus:border-[#3B82F6] focus:outline-hidden focus:ring-1 focus:ring-[#3B82F6]"
+              className="h-9 w-64 rounded-[6px] border border-[#CBD5E1] bg-[#FFFFFF] pl-8 pr-3 text-xs text-[#0F172A] placeholder:text-[#64748B] focus:border-[#1D4ED8] focus:outline-hidden focus:ring-1 focus:ring-[#1D4ED8]"
             />
           </div>
         </div>
       </div>
 
       {/* Table Content */}
-      <div className="rounded-lg border border-[#374151] bg-[#1F2937] overflow-hidden shadow-sm">
+      <div className="rounded-[8px] border border-[#E2E8F0] bg-[#FFFFFF] overflow-hidden shadow-[0_1px_2px_rgba(15,23,42,0.04)]">
         {activeTab === 'batches' ? (
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs border-collapse">
-              <thead>
-                <tr className="border-b border-[#374151] bg-[#111827] text-[10px] font-bold text-[#9CA3AF] uppercase tracking-wider">
+              <thead className="sticky top-0 z-10">
+                <tr className="border-b border-[#E2E8F0] bg-[#F8FAFC] text-[10px] font-bold text-[#64748B] uppercase tracking-wider">
                   <th className="py-2.5 px-3">Batch ID / Archivo</th>
                   <th className="py-2.5 px-3">Modalidad</th>
                   <th className="py-2.5 px-3">Períodos</th>
@@ -152,40 +152,40 @@ export const AuditLogView: React.FC<AuditLogViewProps> = ({ batches, auditLogs }
                   <th className="py-2.5 px-3 text-center">Estado</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#374151]">
+              <tbody className="divide-y divide-[#F1F5F9] bg-[#FFFFFF]">
                 {filteredBatches.map(b => (
-                  <tr key={b.id} className="hover:bg-[#111827]/60 text-[#F9FAFB] transition-colors">
+                  <tr key={b.id} className="hover:bg-[#F8FAFC] text-[#0F172A] transition-colors">
                     <td className="py-2.5 px-3">
-                      <div className="font-semibold text-[#F9FAFB]">{b.filename}</div>
-                      <div className="text-[10px] text-[#9CA3AF] font-mono">{b.id}</div>
+                      <div className="font-semibold text-[#0F172A]">{b.filename}</div>
+                      <div className="text-[10px] text-[#64748B] font-mono">{b.id}</div>
                     </td>
                     <td className="py-2.5 px-3">
                       <span
-                        className={`text-[10px] px-2 py-0.5 rounded font-semibold ${
+                        className={`text-[10px] px-2 py-0.5 rounded-[5px] font-semibold border ${
                           b.tipo_operacion === 'append'
-                            ? 'bg-[#3B82F6]/15 text-[#38BDF8] border border-[#3B82F6]/30'
-                            : 'bg-[#F59E0B]/15 text-[#F59E0B] border border-[#F59E0B]/30'
+                            ? 'bg-[#EFF6FF] text-[#1D4ED8] border-[#BFDBFE]'
+                            : 'bg-[#FEF3C7] text-[#B45309] border-[#FDE68A]'
                         }`}
                       >
                         {b.tipo_operacion.toUpperCase()}
                       </span>
                     </td>
-                    <td className="py-2.5 px-3 text-[#14B8A6] font-medium">
+                    <td className="py-2.5 px-3 text-[#0D9488] font-semibold">
                       {b.periodos_detectados.join(', ')}
                     </td>
                     <td className="py-2.5 px-3 text-right text-[11px] font-mono tabular-nums">
-                      <div className="font-semibold text-[#F9FAFB]">{b.registros_ventas} ventas</div>
-                      <div className="text-[10px] text-[#9CA3AF]">
+                      <div className="font-semibold text-[#0F172A]">{b.registros_ventas} ventas</div>
+                      <div className="text-[10px] text-[#64748B]">
                         {b.registros_objetivos} obj · {b.registros_cobertura} cob
                       </div>
                     </td>
-                    <td className="py-2.5 px-3 text-[#9CA3AF]">{b.created_by}</td>
-                    <td className="py-2.5 px-3 text-[#9CA3AF] font-mono tabular-nums">{b.duration_ms} ms</td>
-                    <td className="py-2.5 px-3 text-[#9CA3AF] text-[11px] font-mono tabular-nums">
+                    <td className="py-2.5 px-3 text-[#475569]">{b.created_by}</td>
+                    <td className="py-2.5 px-3 text-[#64748B] font-mono tabular-nums">{b.duration_ms} ms</td>
+                    <td className="py-2.5 px-3 text-[#64748B] text-[11px] font-mono tabular-nums">
                       {new Date(b.created_at).toLocaleString('es-PY')}
                     </td>
                     <td className="py-2.5 px-3 text-center">
-                      <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#14B8A6] bg-[#14B8A6]/10 px-2 py-0.5 rounded border border-[#14B8A6]/30">
+                      <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#15803D] bg-[#DCFCE7] px-2 py-0.5 rounded-[5px] border border-[#BBF7D0]">
                         <CheckCircle2 className="h-3.5 w-3.5" />
                         Completado
                       </span>
@@ -198,8 +198,8 @@ export const AuditLogView: React.FC<AuditLogViewProps> = ({ batches, auditLogs }
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs border-collapse">
-              <thead>
-                <tr className="border-b border-[#374151] bg-[#111827] text-[10px] font-bold text-[#9CA3AF] uppercase tracking-wider">
+              <thead className="sticky top-0 z-10">
+                <tr className="border-b border-[#E2E8F0] bg-[#F8FAFC] text-[10px] font-bold text-[#64748B] uppercase tracking-wider">
                   <th className="py-2.5 px-3">Fecha y Hora</th>
                   <th className="py-2.5 px-3">Acción</th>
                   <th className="py-2.5 px-3">Detalle de Operación</th>
@@ -207,27 +207,27 @@ export const AuditLogView: React.FC<AuditLogViewProps> = ({ batches, auditLogs }
                   <th className="py-2.5 px-3">Rol</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#374151]">
+              <tbody className="divide-y divide-[#F1F5F9] bg-[#FFFFFF]">
                 {filteredAudit.map(a => (
-                  <tr key={a.id} className="hover:bg-[#111827]/60 text-[#F9FAFB] transition-colors">
-                    <td className="py-2.5 px-3 text-[11px] text-[#9CA3AF] whitespace-nowrap font-mono tabular-nums">
+                  <tr key={a.id} className="hover:bg-[#F8FAFC] text-[#0F172A] transition-colors">
+                    <td className="py-2.5 px-3 text-[11px] text-[#64748B] whitespace-nowrap font-mono tabular-nums">
                       {new Date(a.created_at).toLocaleString('es-PY')}
                     </td>
                     <td className="py-2.5 px-3">
-                      <span className="text-[10px] rounded border border-[#374151] bg-[#111827] px-2 py-0.5 font-semibold text-[#38BDF8]">
+                      <span className="text-[10px] rounded-[5px] border border-[#BFDBFE] bg-[#EFF6FF] px-2 py-0.5 font-semibold text-[#1D4ED8]">
                         {a.action}
                       </span>
                     </td>
-                    <td className="py-2.5 px-3 text-[#D1D5DB] text-[11px] leading-relaxed">
+                    <td className="py-2.5 px-3 text-[#334155] text-[11px] leading-relaxed">
                       {a.details}
                     </td>
-                    <td className="py-2.5 px-3 text-[#9CA3AF] whitespace-nowrap">{a.user_email}</td>
+                    <td className="py-2.5 px-3 text-[#475569] whitespace-nowrap">{a.user_email}</td>
                     <td className="py-2.5 px-3 uppercase text-[10px]">
                       <span
-                        className={`px-2 py-0.5 rounded font-semibold border ${
+                        className={`px-2 py-0.5 rounded-[5px] font-semibold border ${
                           a.user_role === 'admin'
-                            ? 'border-[#3B82F6]/40 bg-[#3B82F6]/10 text-[#3B82F6]'
-                            : 'border-[#374151] bg-[#111827] text-[#9CA3AF]'
+                            ? 'border-[#BFDBFE] bg-[#EFF6FF] text-[#1D4ED8]'
+                            : 'border-[#E2E8F0] bg-[#F1F5F9] text-[#334155]'
                         }`}
                       >
                         {a.user_role}

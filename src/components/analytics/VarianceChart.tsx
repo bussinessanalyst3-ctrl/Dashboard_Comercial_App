@@ -9,6 +9,7 @@ import {
 import {
   CHART_TOOLTIP_STYLE,
   CHART_GRID_STROKE,
+  CHART_CURSOR_FILL,
   AnalyticsEmptyState
 } from './AnalyticsEmptyState';
 import {
@@ -20,7 +21,8 @@ import {
   Tooltip,
   ResponsiveContainer,
   ReferenceLine,
-  Cell
+  Cell,
+  LabelList
 } from 'recharts';
 
 interface VarianceChartProps {
@@ -46,27 +48,39 @@ export const VarianceChart: React.FC<VarianceChartProps> = ({
       const deltaAbs = isFact ? d.deltaFact : d.deltaTon;
       const obj = isFact ? d.objetivoFact : d.objetivoTon;
       const deltaPct = obj > 0 ? (deltaAbs / obj) * 100 : 0;
+      const displayVal =
+        viewMode === 'absolute'
+          ? isFact
+            ? Math.round(deltaAbs / 1_000_000)
+            : Number(deltaAbs.toFixed(1))
+          : Number(deltaPct.toFixed(1));
 
       return {
         name: d.nombre,
         shortName: d.nombre.length > 16 ? `${d.nombre.slice(0, 15)}…` : d.nombre,
         clave: d.clave,
-        delta: viewMode === 'absolute' ? (isFact ? Math.round(deltaAbs / 1_000_000) : deltaAbs) : deltaPct,
+        delta: displayVal,
         deltaRaw: deltaAbs,
         deltaPct,
         real: isFact ? d.realFact : d.realTon,
         obj: isFact ? d.objetivoFact : d.objetivoTon,
-        isPositive: deltaAbs >= 0
+        isPositive: deltaAbs >= 0,
+        labelText:
+          viewMode === 'absolute'
+            ? isFact
+              ? `${deltaAbs > 0 ? '+' : ''}₲${Math.round(deltaAbs / 1_000_000).toLocaleString('es-PY')}M`
+              : `${deltaAbs > 0 ? '+' : ''}${Number(deltaAbs.toFixed(1)).toLocaleString('es-PY')}T`
+            : formatSignedPercent(deltaPct, 1)
       };
     })
     .sort((a, b) => b.delta - a.delta);
 
   return (
-    <div className="flex h-full flex-col rounded-[8px] border border-[#1E293B] bg-[#111622] p-4">
+    <div className="flex h-full flex-col rounded-[8px] border border-[#E2E8F0] bg-[#FFFFFF] p-4 shadow-[0_1px_2px_rgba(15,23,42,0.04)]">
       {/* Header with Compact Controls */}
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#1E293B] pb-2.5 mb-3">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E2E8F0] pb-2.5 mb-3">
         <div>
-          <h3 className="text-xs font-semibold tracking-tight text-[#F1F5F9]">
+          <h3 className="text-xs font-semibold tracking-tight text-[#0F172A]">
             {title}
           </h3>
           <p className="text-[11px] text-[#64748B]">
@@ -76,14 +90,14 @@ export const VarianceChart: React.FC<VarianceChartProps> = ({
 
         <div className="flex items-center gap-1.5">
           {/* Metric toggle */}
-          <div className="inline-flex items-center rounded-[6px] border border-[#1E293B] bg-[#0B0F17] p-0.5 text-[11px]">
+          <div className="inline-flex items-center rounded-[6px] bg-[#E2E8F0] p-0.5 text-[11px]">
             <button
               type="button"
               onClick={() => setMetricMode('facturacion')}
-              className={`rounded-[4px] px-2 py-0.5 font-medium transition-colors cursor-pointer ${
+              className={`rounded-[4px] px-2 py-0.5 font-medium transition-all cursor-pointer ${
                 metricMode === 'facturacion'
-                  ? 'bg-[#3B82F6] text-white'
-                  : 'text-[#94A3B8] hover:text-[#F1F5F9]'
+                  ? 'bg-[#FFFFFF] text-[#0F172A] shadow-[0_1px_2px_rgba(15,23,42,0.08)]'
+                  : 'text-[#475569] hover:text-[#0F172A]'
               }`}
             >
               PYG
@@ -91,10 +105,10 @@ export const VarianceChart: React.FC<VarianceChartProps> = ({
             <button
               type="button"
               onClick={() => setMetricMode('toneladas')}
-              className={`rounded-[4px] px-2 py-0.5 font-medium transition-colors cursor-pointer ${
+              className={`rounded-[4px] px-2 py-0.5 font-medium transition-all cursor-pointer ${
                 metricMode === 'toneladas'
-                  ? 'bg-[#3B82F6] text-white'
-                  : 'text-[#94A3B8] hover:text-[#F1F5F9]'
+                  ? 'bg-[#FFFFFF] text-[#0F172A] shadow-[0_1px_2px_rgba(15,23,42,0.08)]'
+                  : 'text-[#475569] hover:text-[#0F172A]'
               }`}
             >
               Ton
@@ -102,14 +116,14 @@ export const VarianceChart: React.FC<VarianceChartProps> = ({
           </div>
 
           {/* Unit toggle */}
-          <div className="inline-flex items-center rounded-[6px] border border-[#1E293B] bg-[#0B0F17] p-0.5 text-[11px]">
+          <div className="inline-flex items-center rounded-[6px] bg-[#E2E8F0] p-0.5 text-[11px]">
             <button
               type="button"
               onClick={() => setViewMode('absolute')}
-              className={`rounded-[4px] px-2 py-0.5 font-medium transition-colors cursor-pointer ${
+              className={`rounded-[4px] px-2 py-0.5 font-medium transition-all cursor-pointer ${
                 viewMode === 'absolute'
-                  ? 'bg-[#182030] text-[#F1F5F9]'
-                  : 'text-[#94A3B8] hover:text-[#F1F5F9]'
+                  ? 'bg-[#FFFFFF] text-[#0F172A] shadow-[0_1px_2px_rgba(15,23,42,0.08)]'
+                  : 'text-[#475569] hover:text-[#0F172A]'
               }`}
             >
               Abs
@@ -117,10 +131,10 @@ export const VarianceChart: React.FC<VarianceChartProps> = ({
             <button
               type="button"
               onClick={() => setViewMode('percentage')}
-              className={`rounded-[4px] px-2 py-0.5 font-medium transition-colors cursor-pointer ${
+              className={`rounded-[4px] px-2 py-0.5 font-medium transition-all cursor-pointer ${
                 viewMode === 'percentage'
-                  ? 'bg-[#182030] text-[#F1F5F9]'
-                  : 'text-[#94A3B8] hover:text-[#F1F5F9]'
+                  ? 'bg-[#FFFFFF] text-[#0F172A] shadow-[0_1px_2px_rgba(15,23,42,0.08)]'
+                  : 'text-[#475569] hover:text-[#0F172A]'
               }`}
             >
               %
@@ -138,12 +152,12 @@ export const VarianceChart: React.FC<VarianceChartProps> = ({
             <BarChart
               data={chartData}
               layout="vertical"
-              margin={{ top: 4, right: 16, left: 4, bottom: 0 }}
+              margin={{ top: 4, right: 48, left: 4, bottom: 0 }}
             >
               <CartesianGrid stroke={CHART_GRID_STROKE} horizontal={false} />
               <XAxis
                 type="number"
-                axisLine={{ stroke: '#1E293B' }}
+                axisLine={{ stroke: '#E2E8F0' }}
                 tickLine={false}
                 tick={{ fontSize: 11, fill: '#64748B' }}
                 tickFormatter={v =>
@@ -159,12 +173,12 @@ export const VarianceChart: React.FC<VarianceChartProps> = ({
                 dataKey="shortName"
                 axisLine={false}
                 tickLine={false}
-                tick={{ fontSize: 11, fill: '#94A3B8' }}
+                tick={{ fontSize: 11, fill: '#475569' }}
                 width={118}
               />
-              <ReferenceLine x={0} stroke="#334155" strokeWidth={1.5} />
+              <ReferenceLine x={0} stroke="#94A3B8" strokeWidth={1.5} />
               <Tooltip
-                cursor={{ fill: 'rgba(255,255,255,0.03)' }}
+                cursor={{ fill: CHART_CURSOR_FILL }}
                 formatter={(_val: any, _name: any, item: any) => {
                   const payload = item.payload;
                   const isFact = metricMode === 'facturacion';
@@ -180,15 +194,15 @@ export const VarianceChart: React.FC<VarianceChartProps> = ({
 
                   return [
                     <div key="tip" className="space-y-1 text-xs tabular-nums">
-                      <div className="font-semibold text-[#F1F5F9]">{payload.name}</div>
+                      <div className="font-semibold text-[#0F172A]">{payload.name}</div>
                       <div>
-                        <span className="text-[#94A3B8]">Desviación: </span>
-                        <strong className={payload.isPositive ? 'text-[#10B981]' : 'text-[#EF4444]'}>
-                          {payload.deltaRaw > 0 ? '+' : ''}
+                        <span className="text-[#64748B]">Desviación: </span>
+                        <strong className={payload.isPositive ? 'text-[#15803D]' : 'text-[#B91C1C]'}>
+                          {payload.isPositive ? '▲' : '▼'} {payload.deltaRaw > 0 ? '+' : ''}
                           {formattedDelta} ({formatSignedPercent(payload.deltaPct, 1)})
                         </strong>
                       </div>
-                      <div className="text-[11px] text-[#94A3B8]">
+                      <div className="text-[11px] text-[#64748B]">
                         Real: {formattedReal} · Meta: {formattedObj}
                       </div>
                     </div>,
@@ -210,10 +224,15 @@ export const VarianceChart: React.FC<VarianceChartProps> = ({
                 {chartData.map((entry, index) => (
                   <Cell
                     key={`cell-${index}`}
-                    fill={entry.isPositive ? '#10B981' : '#EF4444'}
-                    fillOpacity={0.88}
+                    fill={entry.isPositive ? '#16A34A' : '#DC2626'}
+                    fillOpacity={0.9}
                   />
                 ))}
+                <LabelList
+                  dataKey="labelText"
+                  position="right"
+                  style={{ fontSize: 10, fill: '#475569', fontWeight: 600 }}
+                />
               </Bar>
             </BarChart>
           </ResponsiveContainer>

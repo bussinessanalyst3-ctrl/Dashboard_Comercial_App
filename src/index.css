@@ -2,67 +2,112 @@
 
 @layer base {
   :root {
-    /* Precision Dark — Core Surfaces */
+    /* Modo Claro Ejecutivo (IBCS / Power BI) — Core Surfaces (90% Neutro) */
+    --bg-canvas: #F4F6F9;
+    --bg-main: #F4F6F9;
+    --bg-surface: #FFFFFF;
+    --bg-control: #FFFFFF;
+    --bg-elevated: #F8FAFC;
+    --bg-hover: #F8FAFC;
+    --bg-hover-strong: #F1F5F9;
+    --bg-table-head: #F8FAFC;
+    --bg-table-total: #F1F5F9;
+    --bg-tooltip: #FFFFFF;
+
+    /* Borders & Dividers */
+    --border-subtle: #E2E8F0;
+    --border-row: #F1F5F9;
+    --border-hairline: rgba(15, 23, 42, 0.08);
+    --border-strong: #CBD5E1;
+
+    /* High-Contrast Executive Typography */
+    --text-primary: #0F172A;
+    --text-secondary: #475569;
+    --text-muted: #64748B;
+
+    /* Consistent Data Palette (Consumo Masivo — Power BI / IBCS) */
+    --accent-primary: #1D4ED8;
+    --accent-primary-hover: #1E40AF;
+    --accent-primary-soft: #EFF6FF;
+    --accent-blue: #1D4ED8;
+    --series-revenue: #1D4ED8;
+    --series-volume: #0D9488;
+    --series-reference: #94A3B8;
+    --series-pareto: #D97706;
+    --accent-teal: #0D9488;
+
+    /* High-Contrast Semantic Triples (Light Mode) */
+    --semantic-positive: #15803D;
+    --semantic-positive-bg: #DCFCE7;
+    --semantic-positive-bar: #16A34A;
+
+    --semantic-warning: #B45309;
+    --semantic-warning-bg: #FEF3C7;
+    --semantic-warning-bar: #D97706;
+    --accent-amber: #D97706;
+
+    --semantic-negative: #B91C1C;
+    --semantic-negative-bg: #FEE2E2;
+    --semantic-negative-bar: #DC2626;
+    --accent-red: #DC2626;
+
+    --semantic-neutral: #334155;
+    --semantic-neutral-bg: #F1F5F9;
+    --semantic-neutral-bar: #2563EB;
+
+    /* Chart, Shadows & Radii */
+    --chart-gridline: #F1F5F9;
+    --shadow-card: 0 1px 2px rgba(15, 23, 42, 0.04);
+    --shadow-tooltip: 0 4px 12px rgba(15, 23, 42, 0.08);
+    --radius-card: 8px;
+    --radius-control: 6px;
+  }
+
+  /* Prepared Precision Dark Theme Tokens for future activation */
+  [data-theme="dark"] {
     --bg-canvas: #0B0F17;
     --bg-main: #0B0F17;
     --bg-surface: #111622;
     --bg-control: #182030;
     --bg-elevated: #182030;
     --bg-hover: #1E293B;
+    --bg-hover-strong: #253348;
+    --bg-table-head: #111622;
     --bg-table-total: #151C2C;
     --bg-tooltip: #0F172A;
-
-    /* Precision Dark — Borders */
     --border-subtle: #1E293B;
+    --border-row: rgba(255, 255, 255, 0.05);
     --border-hairline: rgba(255, 255, 255, 0.07);
     --border-strong: #334155;
-
-    /* Precision Dark — Text Hierarchy */
     --text-primary: #F1F5F9;
     --text-secondary: #94A3B8;
     --text-muted: #64748B;
-
-    /* Functional Accent & Semantic Data Palette */
     --accent-primary: #3B82F6;
+    --accent-primary-hover: #2563EB;
+    --accent-primary-soft: rgba(59, 130, 246, 0.14);
     --accent-blue: #3B82F6;
-    --semantic-positive: #10B981;
+    --series-revenue: #3B82F6;
+    --series-volume: #14B8A6;
+    --series-reference: #94A3B8;
+    --series-pareto: #F59E0B;
     --accent-teal: #10B981;
+    --semantic-positive: #10B981;
+    --semantic-positive-bg: rgba(16, 185, 129, 0.14);
+    --semantic-positive-bar: #10B981;
     --semantic-warning: #F59E0B;
+    --semantic-warning-bg: rgba(245, 158, 11, 0.14);
+    --semantic-warning-bar: #F59E0B;
     --accent-amber: #F59E0B;
     --semantic-negative: #EF4444;
+    --semantic-negative-bg: rgba(239, 68, 68, 0.14);
+    --semantic-negative-bar: #EF4444;
     --accent-red: #EF4444;
-
-    /* Chart & Layout Tokens */
+    --semantic-neutral: #94A3B8;
+    --semantic-neutral-bg: #182030;
+    --semantic-neutral-bar: #3B82F6;
     --chart-gridline: rgba(255, 255, 255, 0.05);
-    --radius-card: 8px;
-    --radius-control: 6px;
-  }
-
-  /* Prepared Light Theme Tokens for future activation */
-  [data-theme="light"] {
-    --bg-canvas: #F8FAFC;
-    --bg-main: #F8FAFC;
-    --bg-surface: #FFFFFF;
-    --bg-control: #F1F5F9;
-    --bg-elevated: #F1F5F9;
-    --bg-hover: #E2E8F0;
-    --bg-table-total: #F1F5F9;
-    --bg-tooltip: #0F172A;
-    --border-subtle: #E2E8F0;
-    --border-hairline: rgba(15, 23, 42, 0.08);
-    --border-strong: #CBD5E1;
-    --text-primary: #0F172A;
-    --text-secondary: #475569;
-    --text-muted: #64748B;
-    --accent-primary: #2563EB;
-    --accent-blue: #2563EB;
-    --semantic-positive: #059669;
-    --accent-teal: #059669;
-    --semantic-warning: #D97706;
-    --accent-amber: #D97706;
-    --semantic-negative: #DC2626;
-    --accent-red: #DC2626;
-    --chart-gridline: rgba(15, 23, 42, 0.06);
+    --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.25);
+    --shadow-tooltip: 0 8px 20px rgba(0, 0, 0, 0.45);
   }
 
   html,
@@ -73,7 +118,7 @@
     letter-spacing: -0.01em;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
-    color-scheme: dark;
+    color-scheme: light;
   }
 
   code,
@@ -93,12 +138,12 @@
   }
 
   select option {
-    background-color: #111622;
-    color: #F1F5F9;
+    background-color: #FFFFFF;
+    color: #0F172A;
   }
 }
 
-/* Precision Dark slim analytical scrollbar */
+/* Executive Light Mode slim analytical scrollbar */
 ::-webkit-scrollbar {
   width: 6px;
   height: 6px;
@@ -107,9 +152,9 @@
   background: transparent;
 }
 ::-webkit-scrollbar-thumb {
-  background: var(--border-subtle);
+  background: #CBD5E1;
   border-radius: 3px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: var(--border-strong);
+  background: #94A3B8;
 }

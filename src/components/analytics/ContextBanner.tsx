@@ -25,12 +25,10 @@ export const ContextBanner: React.FC<ContextBannerProps> = ({
     kpis.ventasFacturacion === 0
       ? 'bg-[#64748B]'
       : cFact !== null && cFact >= 100
-      ? 'bg-[#10B981]'
-      : cFact !== null && cFact >= 90
-      ? 'bg-[#3B82F6]'
-      : cFact !== null && cFact >= 80
-      ? 'bg-[#F59E0B]'
-      : 'bg-[#EF4444]';
+      ? 'bg-[#16A34A]'
+      : cFact !== null && cFact >= 85
+      ? 'bg-[#D97706]'
+      : 'bg-[#DC2626]';
 
   const periodLabel =
     filters.periodo === 'TODOS'
@@ -63,20 +61,20 @@ export const ContextBanner: React.FC<ContextBannerProps> = ({
   const summaryText = buildSummary();
 
   return (
-    <div className="flex min-h-[34px] items-center justify-between gap-3 rounded-[8px] border border-[#1E293B] bg-[#111622] px-3 py-1.5 text-xs">
+    <div className="flex min-h-[34px] items-center justify-between gap-3 rounded-[8px] border border-[#DBEAFE] border-l-[3px] border-l-[#1D4ED8] bg-[#EFF6FF] px-3 py-1.5 text-xs">
       <div className="flex items-center gap-2 min-w-0">
-        <span className={`h-1.5 w-1.5 shrink-0 rounded-full ${statusDotColor}`} />
+        <span className={`h-2 w-2 shrink-0 rounded-full ${statusDotColor}`} />
         <p
           title={summaryText}
-          className="truncate text-xs text-[#94A3B8] tabular-nums"
+          className="truncate text-xs text-[#334155] tabular-nums"
         >
-          <span className="font-medium text-[#F1F5F9]">{periodLabel}</span>
-          <span className="mx-1.5 text-[#334155]">·</span>
+          <span className="font-semibold text-[#0F172A]">{periodLabel}</span>
+          <span className="mx-1.5 text-[#94A3B8]">·</span>
           <span>{summaryText.slice(periodLabel.length + 3)}</span>
         </p>
       </div>
 
-      <span className="hidden md:inline-block shrink-0 text-[11px] text-[#64748B] tabular-nums">
+      <span className="hidden md:inline-block shrink-0 text-[11px] font-medium text-[#64748B] tabular-nums">
         {totalVentasRecords.toLocaleString('es-PY')} registros
       </span>
     </div>

@@ -67,18 +67,18 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
   };
 
   return (
-    <div className="min-h-screen w-screen bg-[#111827] text-[#F9FAFB] flex flex-col justify-between selection:bg-[#3B82F6] selection:text-white">
+    <div className="min-h-screen w-screen bg-[#F4F6F9] text-[#0F172A] flex flex-col justify-between selection:bg-[#1D4ED8] selection:text-white">
       {/* Top Bar */}
-      <header className="border-b border-[#374151] bg-[#111827]/95 px-6 py-3.5 flex items-center justify-between backdrop-blur-md">
+      <header className="border-b border-[#E2E8F0] bg-[#FFFFFF] px-6 py-3 flex items-center justify-between">
         <div className="flex items-center gap-3">
-          <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#3B82F6]/15 text-[#3B82F6] border border-[#3B82F6]/30">
+          <div className="flex h-8 w-8 items-center justify-center rounded-[6px] bg-[#EFF6FF] text-[#1D4ED8] border border-[#BFDBFE]">
             <Activity className="h-4 w-4" />
           </div>
           <div>
-            <div className="text-xs font-bold tracking-wider text-[#F9FAFB] uppercase">
-              COMMERCIAL PERFORMANCE STUDIO
+            <div className="text-xs font-semibold tracking-tight text-[#0F172A]">
+              Analytics Studio
             </div>
-            <div className="text-[10px] text-[#9CA3AF]">
+            <div className="text-[11px] text-[#64748B]">
               Control de Gestión & Inteligencia Comercial
             </div>
           </div>
@@ -86,78 +86,78 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
 
         <div className="flex items-center gap-2 text-xs">
           <span
-            className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider ${
+            className={`inline-flex items-center gap-1.5 rounded-[6px] border px-2.5 py-1 text-[11px] font-medium ${
               supabaseConnected
-                ? 'border-[#14B8A6]/40 bg-[#14B8A6]/10 text-[#14B8A6]'
-                : 'border-[#374151] bg-[#1F2937] text-[#9CA3AF]'
+                ? 'border-[#BBF7D0] bg-[#DCFCE7] text-[#15803D]'
+                : 'border-[#E2E8F0] bg-[#F8FAFC] text-[#475569]'
             }`}
           >
             <span
               className={`h-1.5 w-1.5 rounded-full ${
-                supabaseConnected ? 'bg-[#14B8A6] animate-pulse' : 'bg-[#6B7280]'
+                supabaseConnected ? 'bg-[#16A34A]' : 'bg-[#64748B]'
               }`}
             />
-            {supabaseConnected ? 'Supabase Auth & RLS Activo' : 'Autenticación Local Activa'}
+            {supabaseConnected ? 'Supabase Sync Activo' : 'Autenticación Local Activa'}
           </span>
         </div>
       </header>
 
       {/* Main Container */}
       <div className="flex-1 flex items-center justify-center p-4 sm:p-6 lg:p-8">
-        <div className="w-full max-w-4xl grid grid-cols-1 lg:grid-cols-12 rounded-xl border border-[#374151] bg-[#1F2937] shadow-2xl overflow-hidden">
+        <div className="w-full max-w-4xl grid grid-cols-1 lg:grid-cols-12 rounded-[8px] border border-[#E2E8F0] bg-[#FFFFFF] shadow-[0_1px_2px_rgba(15,23,42,0.04)] overflow-hidden">
           {/* Left Context Information (5 cols) */}
-          <div className="lg:col-span-5 border-b lg:border-b-0 lg:border-r border-[#374151] bg-[#111827]/70 p-6 sm:p-8 flex flex-col justify-between space-y-6">
+          <div className="lg:col-span-5 border-b lg:border-b-0 lg:border-r border-[#E2E8F0] bg-[#F8FAFC] p-6 sm:p-8 flex flex-col justify-between space-y-6">
             <div>
-              <div className="flex items-center gap-2 text-[10px] text-[#3B82F6] font-bold uppercase tracking-widest">
-                <span>CONTROL DE ACCESO SEGURO</span>
+              <div className="flex items-center gap-2 text-[11px] text-[#1D4ED8] font-semibold uppercase tracking-wider">
+                <span>Control de Acceso Corporativo</span>
               </div>
-              <h1 className="mt-2 text-lg sm:text-xl font-bold text-[#F9FAFB] leading-tight">
+              <h1 className="mt-2 text-lg sm:text-xl font-semibold text-[#0F172A] tracking-tight leading-tight">
                 Plataforma Analítica Comercial
               </h1>
-              <p className="mt-2 text-xs text-[#9CA3AF] leading-relaxed">
+              <p className="mt-2 text-xs text-[#475569] leading-relaxed">
                 Acceso corporativo protegido. El sistema valida la identidad de cada usuario y asigna automáticamente los permisos correspondientes desde el servidor.
               </p>
 
               {/* Roles Description Cards */}
               <div className="mt-6 space-y-3">
-                <div className="rounded-lg border border-[#3B82F6]/30 bg-[#1F2937] p-3.5 text-xs shadow-xs">
-                  <div className="flex items-center gap-2 text-[#38BDF8] font-bold mb-1">
+                <div className="rounded-[8px] border border-[#E2E8F0] border-l-[3px] border-l-[#1D4ED8] bg-[#FFFFFF] p-3.5 text-xs shadow-[0_1px_2px_rgba(15,23,42,0.04)]">
+                  <div className="flex items-center gap-2 text-[#1D4ED8] font-semibold mb-1">
                     <Shield className="h-4 w-4" />
-                    <span>PERFIL ADMINISTRADOR</span>
+                    <span>Perfil Administrador</span>
                   </div>
-                  <p className="text-[11px] text-[#9CA3AF] leading-relaxed">
-                    Acceso total a todos los módulos: Ingesta y reemplazo atómico de datos, gestión de usuarios, auditoría completa y base de datos.
+                  <p className="text-[11px] text-[#475569] leading-relaxed">
+                    Acceso total a todos los módulos: ingesta y reemplazo atómico de datos, gestión de usuarios, auditoría completa y base de datos.
                   </p>
                 </div>
 
-                <div className="rounded-lg border border-[#14B8A6]/30 bg-[#1F2937] p-3.5 text-xs shadow-xs">
-                  <div className="flex items-center gap-2 text-[#14B8A6] font-bold mb-1">
+                <div className="rounded-[8px] border border-[#E2E8F0] border-l-[3px] border-l-[#0D9488] bg-[#FFFFFF] p-3.5 text-xs shadow-[0_1px_2px_rgba(15,23,42,0.04)]">
+                  <div className="flex items-center gap-2 text-[#0D9488] font-semibold mb-1">
                     <BarChart2 className="h-4 w-4" />
-                    <span>PERFIL EQUIPO COMERCIAL</span>
+                    <span>Perfil Equipo Comercial</span>
                   </div>
-                  <p className="text-[11px] text-[#9CA3AF] leading-relaxed">
-                    Acceso analítico y de consulta: Indicadores ejecutivos, gráficos de ventas, cobertura, metas, rankings y filtros multidimensionales.
+                  <p className="text-[11px] text-[#475569] leading-relaxed">
+                    Acceso analítico y de consulta: indicadores ejecutivos, ventas, cobertura, metas, rankings y filtros multidimensionales.
                   </p>
                 </div>
               </div>
             </div>
 
             {/* Security Architecture Notice */}
-            <div className="border-t border-[#374151] pt-4">
-              <div className="flex items-center gap-1.5 text-[10px] text-[#9CA3AF] uppercase tracking-wider mb-1">
-                <Lock className="h-3.5 w-3.5 text-[#3B82F6]" />
-                <span className="font-semibold text-[#D1D5DB]">Seguridad & Autorización</span>
+            <div className="border-t border-[#E2E8F0] pt-4">
+              <div className="flex items-center gap-1.5 text-[11px] text-[#475569] uppercase tracking-wider mb-1">
+                <Lock className="h-3.5 w-3.5 text-[#1D4ED8]" />
+                <span className="font-semibold text-[#0F172A]">Seguridad & Autorización</span>
               </div>
-              <p className="text-[11px] text-[#9CA3AF] leading-relaxed">
+              <p className="text-[11px] text-[#64748B] leading-relaxed">
                 Los privilegios administrativos son asignados de forma centralizada. El acceso a módulos de configuración está restringido exclusivamente a cuentas previamente autorizadas.
               </p>
             </div>
           </div>
 
           {/* Right Login / Register Form (7 cols) */}
-          <div className="lg:col-span-7 p-6 sm:p-8 flex flex-col justify-center bg-[#1F2937]">
+          <div className="lg:col-span-7 p-6 sm:p-8 flex flex-col justify-center bg-[#FFFFFF]">
             {/* Mode Switcher */}
-            <div className="flex border-b border-[#374151] mb-6">
+            <div className="flex border-b border-[#E2E8F0] mb-6">
               <button
                 type="button"
                 onClick={() => {
@@ -167,8 +167,8 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
                 }}
                 className={`flex-1 pb-3 text-xs font-semibold transition-colors border-b-2 cursor-pointer ${
                   mode === 'login'
-                    ? 'border-[#3B82F6] text-[#3B82F6]'
-                    : 'border-transparent text-[#9CA3AF] hover:text-[#F9FAFB]'
+                    ? 'border-[#1D4ED8] text-[#1D4ED8]'
+                    : 'border-transparent text-[#64748B] hover:text-[#0F172A]'
                 }`}
               >
                 Iniciar Sesión
@@ -182,8 +182,8 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
                 }}
                 className={`flex-1 pb-3 text-xs font-semibold transition-colors border-b-2 cursor-pointer ${
                   mode === 'register'
-                    ? 'border-[#3B82F6] text-[#3B82F6]'
-                    : 'border-transparent text-[#9CA3AF] hover:text-[#F9FAFB]'
+                    ? 'border-[#1D4ED8] text-[#1D4ED8]'
+                    : 'border-transparent text-[#64748B] hover:text-[#0F172A]'
                 }`}
               >
                 Registrar Usuario
@@ -192,14 +192,14 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
 
             {/* Notification Feedback */}
             {errorMessage && (
-              <div className="mb-4 rounded-md border border-[#EF4444]/40 bg-[#EF4444]/10 p-3 text-xs text-[#EF4444] flex items-start gap-2">
+              <div className="mb-4 rounded-[6px] border border-[#FECACA] bg-[#FEE2E2] p-3 text-xs font-medium text-[#B91C1C] flex items-start gap-2">
                 <AlertCircle className="h-4 w-4 shrink-0 mt-0.5" />
                 <span>{errorMessage}</span>
               </div>
             )}
 
             {successMessage && (
-              <div className="mb-4 rounded-md border border-[#14B8A6]/40 bg-[#14B8A6]/10 p-3 text-xs text-[#14B8A6] flex items-start gap-2">
+              <div className="mb-4 rounded-[6px] border border-[#BBF7D0] bg-[#DCFCE7] p-3 text-xs font-medium text-[#15803D] flex items-start gap-2">
                 <CheckCircle2 className="h-4 w-4 shrink-0 mt-0.5" />
                 <span>{successMessage}</span>
               </div>
@@ -208,58 +208,58 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
             <form onSubmit={handleSubmit} className="space-y-4 text-xs">
               {mode === 'register' && (
                 <div>
-                  <label className="block text-[11px] uppercase tracking-wider text-[#9CA3AF] mb-1 font-semibold">
+                  <label className="block text-[11px] uppercase tracking-wider text-[#475569] mb-1.5 font-semibold">
                     Nombre Completo
                   </label>
                   <div className="relative">
-                    <User className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-[#6B7280]" />
+                    <User className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-[#64748B]" />
                     <input
                       type="text"
                       required
                       placeholder="Nombre y Apellido"
                       value={fullName}
                       onChange={e => setFullName(e.target.value)}
-                      className="h-9 w-full rounded-md border border-[#374151] bg-[#111827] pl-9 pr-3 text-xs text-[#F9FAFB] placeholder:text-[#6B7280] focus:border-[#3B82F6] focus:outline-hidden focus:ring-1 focus:ring-[#3B82F6]"
+                      className="h-9 w-full rounded-[6px] border border-[#CBD5E1] bg-[#FFFFFF] pl-9 pr-3 text-xs text-[#0F172A] placeholder:text-[#64748B] focus:border-[#1D4ED8] focus:outline-hidden focus:ring-1 focus:ring-[#1D4ED8]"
                     />
                   </div>
                 </div>
               )}
 
               <div>
-                <label className="block text-[11px] uppercase tracking-wider text-[#9CA3AF] mb-1 font-semibold">
+                <label className="block text-[11px] uppercase tracking-wider text-[#475569] mb-1.5 font-semibold">
                   Correo Electrónico
                 </label>
                 <div className="relative">
-                  <Mail className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-[#6B7280]" />
+                  <Mail className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-[#64748B]" />
                   <input
                     type="email"
                     required
                     placeholder="correo@empresa.com"
                     value={email}
                     onChange={e => setEmail(e.target.value)}
-                    className="h-9 w-full rounded-md border border-[#374151] bg-[#111827] pl-9 pr-3 text-xs text-[#F9FAFB] placeholder:text-[#6B7280] focus:border-[#3B82F6] focus:outline-hidden focus:ring-1 focus:ring-[#3B82F6]"
+                    className="h-9 w-full rounded-[6px] border border-[#CBD5E1] bg-[#FFFFFF] pl-9 pr-3 text-xs text-[#0F172A] placeholder:text-[#64748B] focus:border-[#1D4ED8] focus:outline-hidden focus:ring-1 focus:ring-[#1D4ED8]"
                   />
                 </div>
               </div>
 
               <div>
-                <label className="block text-[11px] uppercase tracking-wider text-[#9CA3AF] mb-1 font-semibold">
+                <label className="block text-[11px] uppercase tracking-wider text-[#475569] mb-1.5 font-semibold">
                   Contraseña
                 </label>
                 <div className="relative">
-                  <Lock className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-[#6B7280]" />
+                  <Lock className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-[#64748B]" />
                   <input
                     type={showPassword ? 'text' : 'password'}
                     required
                     placeholder="••••••••"
                     value={password}
                     onChange={e => setPassword(e.target.value)}
-                    className="h-9 w-full rounded-md border border-[#374151] bg-[#111827] pl-9 pr-10 text-xs text-[#F9FAFB] placeholder:text-[#6B7280] focus:border-[#3B82F6] focus:outline-hidden focus:ring-1 focus:ring-[#3B82F6]"
+                    className="h-9 w-full rounded-[6px] border border-[#CBD5E1] bg-[#FFFFFF] pl-9 pr-10 text-xs text-[#0F172A] placeholder:text-[#64748B] focus:border-[#1D4ED8] focus:outline-hidden focus:ring-1 focus:ring-[#1D4ED8]"
                   />
                   <button
                     type="button"
                     onClick={() => setShowPassword(!showPassword)}
-                    className="absolute right-3 top-1/2 -translate-y-1/2 text-[#9CA3AF] hover:text-[#F9FAFB] cursor-pointer"
+                    className="absolute right-3 top-1/2 -translate-y-1/2 text-[#64748B] hover:text-[#0F172A] cursor-pointer"
                   >
                     {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                   </button>
@@ -267,15 +267,15 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
               </div>
 
               {mode === 'register' && (
-                <div className="rounded-md border border-[#374151] bg-[#111827] p-2.5 text-[11px] text-[#9CA3AF]">
-                  <span className="text-[#38BDF8] font-semibold">Asignación automática:</span> Las nuevas cuentas se crean con perfil de <span className="text-[#F9FAFB] font-medium">Equipo Comercial</span>. Permisos administrativos deben ser asignados por un Administrador desde el panel de control.
+                <div className="rounded-[6px] border border-[#DBEAFE] bg-[#EFF6FF] p-2.5 text-[11px] text-[#334155]">
+                  <span className="text-[#1D4ED8] font-semibold">Asignación automática:</span> Las nuevas cuentas se crean con perfil de <span className="text-[#0F172A] font-semibold">Equipo Comercial</span>. Permisos administrativos deben ser asignados por un Administrador desde el panel de control.
                 </div>
               )}
 
               <button
                 type="submit"
                 disabled={isLoading}
-                className="mt-2 w-full inline-flex items-center justify-center gap-2 rounded-md bg-[#3B82F6] px-4 py-2.5 text-xs font-semibold text-white hover:bg-[#2563EB] transition-colors shadow-sm disabled:opacity-50 cursor-pointer"
+                className="mt-2 w-full inline-flex items-center justify-center gap-2 rounded-[6px] bg-[#1D4ED8] px-4 py-2.5 text-xs font-semibold text-white hover:bg-[#1E40AF] transition-colors shadow-[0_1px_2px_rgba(15,23,42,0.08)] disabled:opacity-50 cursor-pointer"
               >
                 {isLoading ? (
                   <>
@@ -291,17 +291,17 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
               </button>
             </form>
 
-            <div className="mt-6 pt-4 border-t border-[#374151] text-[10px] text-[#9CA3AF] flex items-center justify-between">
+            <div className="mt-6 pt-4 border-t border-[#E2E8F0] text-[11px] text-[#64748B] flex items-center justify-between">
               <span>Sesiones seguras y encriptadas</span>
-              <span className="font-mono text-[#6B7280]">v3.1.0 Enterprise Security</span>
+              <span className="font-mono text-[#64748B]">Enterprise BI</span>
             </div>
           </div>
         </div>
       </div>
 
       {/* Footer */}
-      <footer className="border-t border-[#374151] bg-[#111827] px-6 py-3 text-[10px] text-[#9CA3AF] flex flex-col sm:flex-row items-center justify-between gap-2">
-        <span>© 2026 Commercial Performance Studio. Sistema confidencial de uso interno corporativo.</span>
+      <footer className="border-t border-[#E2E8F0] bg-[#FFFFFF] px-6 py-3 text-[11px] text-[#64748B] flex flex-col sm:flex-row items-center justify-between gap-2">
+        <span>© 2026 Analytics Studio. Sistema confidencial de uso interno corporativo.</span>
         <span>Asunción, Paraguay</span>
       </footer>
     </div>

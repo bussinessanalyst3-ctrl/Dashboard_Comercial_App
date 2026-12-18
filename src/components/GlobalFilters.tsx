@@ -50,15 +50,15 @@ export const GlobalFilters: React.FC<GlobalFiltersProps> = ({
     filters.busqueda.trim() !== '';
 
   const selectBase =
-    'h-7 min-w-0 flex-1 rounded-[6px] border px-2 text-xs transition-colors focus:border-[#3B82F6] focus:outline-hidden cursor-pointer truncate';
+    'h-7 min-w-0 flex-1 rounded-[6px] border px-2 text-xs transition-colors focus:border-[#1D4ED8] focus:outline-hidden cursor-pointer truncate';
 
   const getSelectStyle = (isActive: boolean) =>
     isActive
-      ? `${selectBase} border-[#3B82F6]/50 bg-[#182030] text-[#F1F5F9] font-medium`
-      : `${selectBase} border-[#1E293B] bg-[#182030] text-[#94A3B8] hover:border-[#334155] hover:text-[#F1F5F9]`;
+      ? `${selectBase} border-[#93C5FD] bg-[#EFF6FF] text-[#1D4ED8] font-medium`
+      : `${selectBase} border-[#E2E8F0] bg-[#FFFFFF] text-[#475569] hover:border-[#CBD5E1] hover:bg-[#F8FAFC] hover:text-[#0F172A]`;
 
   return (
-    <div className="rounded-[8px] border border-[#1E293B] bg-[#111622] px-3 py-2 text-xs">
+    <div className="rounded-[8px] border border-[#E2E8F0] bg-[#FFFFFF] px-3 py-2 text-xs shadow-[0_1px_2px_rgba(15,23,42,0.04)]">
       {/* Compact 1-Row Horizontal Filter Controls */}
       <div className="flex flex-wrap xl:flex-nowrap items-center gap-2">
         <div className="grid flex-1 grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2 min-w-0">
@@ -161,12 +161,12 @@ export const GlobalFilters: React.FC<GlobalFiltersProps> = ({
             placeholder="Buscar..."
             value={filters.busqueda}
             onChange={e => onFilterChange({ ...filters, busqueda: e.target.value })}
-            className="h-7 w-full rounded-[6px] border border-[#1E293B] bg-[#182030] pl-7 pr-6 text-xs text-[#F1F5F9] placeholder:text-[#64748B] hover:border-[#334155] focus:border-[#3B82F6] focus:outline-hidden transition-colors"
+            className="h-7 w-full rounded-[6px] border border-[#E2E8F0] bg-[#FFFFFF] pl-7 pr-6 text-xs text-[#0F172A] placeholder:text-[#64748B] hover:border-[#CBD5E1] focus:border-[#1D4ED8] focus:outline-hidden transition-colors"
           />
           {filters.busqueda && (
             <button
               onClick={() => onFilterChange({ ...filters, busqueda: '' })}
-              className="absolute right-1.5 top-1/2 -translate-y-1/2 text-[#64748B] hover:text-[#F1F5F9] cursor-pointer"
+              className="absolute right-1.5 top-1/2 -translate-y-1/2 text-[#64748B] hover:text-[#0F172A] cursor-pointer"
               aria-label="Limpiar búsqueda"
             >
               <X className="h-3 w-3" />
@@ -178,7 +178,7 @@ export const GlobalFilters: React.FC<GlobalFiltersProps> = ({
         {hasActiveDimensionalFilters && (
           <button
             onClick={handleReset}
-            className="inline-flex h-7 shrink-0 items-center gap-1 rounded-[6px] border border-[#1E293B] bg-[#182030] px-2 text-xs font-medium text-[#94A3B8] hover:border-[#EF4444]/40 hover:text-[#EF4444] transition-colors cursor-pointer"
+            className="inline-flex h-7 shrink-0 items-center gap-1 rounded-[6px] border border-[#E2E8F0] bg-[#FFFFFF] px-2 text-xs font-medium text-[#475569] hover:border-[#FCA5A5] hover:bg-[#FEF2F2] hover:text-[#B91C1C] transition-colors cursor-pointer"
             title="Limpiar filtros activos"
           >
             <RotateCcw className="h-3 w-3" />
@@ -189,7 +189,7 @@ export const GlobalFilters: React.FC<GlobalFiltersProps> = ({
 
       {/* Granularity notice only when Product filter is active */}
       {filters.producto !== 'TODOS' && (
-        <div className="mt-2 flex items-center gap-2 border-t border-[#1E293B] pt-1.5 text-[11px] text-[#F59E0B]">
+        <div className="mt-2 flex items-center gap-2 border-t border-[#F1F5F9] pt-1.5 text-[11px] font-medium text-[#B45309]">
           <Info className="h-3.5 w-3.5 shrink-0" />
           <span className="truncate">
             Cobertura por ruta: DB_Cobertura mide clientes por ruta sin desglose por línea de producto.
