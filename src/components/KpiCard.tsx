@@ -1,5 +1,6 @@
 import React from 'react';
 import { TrendingUp, TrendingDown, Minus } from 'lucide-react';
+import { formatPercent } from '../services/dataNormalizer';
 
 interface KpiCardProps {
   title: string;
@@ -80,7 +81,7 @@ export const KpiCard: React.FC<KpiCardProps> = ({
           <div className="mb-2">
             <div className="flex items-center justify-between text-[11px] mb-1">
               <span className="text-slate-500 font-medium">Meta alcanzada</span>
-              <span className="font-bold text-slate-900 font-mono">{progress.toFixed(1)}%</span>
+              <span className="font-bold text-slate-900 tabular-nums">{formatPercent(progress, 1)}</span>
             </div>
             <div className="h-1.5 w-full rounded-full bg-slate-100 overflow-hidden">
               <div

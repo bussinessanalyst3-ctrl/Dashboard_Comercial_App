@@ -2,7 +2,6 @@ import React, { useState, useEffect, useMemo } from 'react';
 import {
   DatabaseState,
   FilterState,
-  UserRole,
   UserProfile,
   VentaRecord,
   ObjetivoRecord,
@@ -19,7 +18,6 @@ import {
 } from './services/calculations';
 import { testSupabaseConnection } from './services/supabaseClient';
 import { getStoredSession, logoutUser } from './services/authService';
-import { AppTheme } from './styles/theme';
 import { Sidebar, ActiveTab } from './components/Sidebar';
 import { Header } from './components/Header';
 import { GlobalFilters } from './components/GlobalFilters';
@@ -36,14 +34,16 @@ import { UserManagementView } from './components/UserManagementView';
 import { LoginScreen } from './components/LoginScreen';
 import { Shield } from 'lucide-react';
 
+const FILTERABLE_TABS: ActiveTab[] = ['overview', 'sales', 'goals', 'coverage', 'rankings'];
+
 export default function App() {
   const [currentUser, setCurrentUser] = useState<UserProfile | null>(() => getStoredSession());
   const [dbState, setDbState] = useState<DatabaseState>(() => loadDatabase());
   const [activeTab, setActiveTab] = useState<ActiveTab>('overview');
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+  const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
   const [supabaseConnected, setSupabaseConnected] = useState(false);
   const [isFiltersOpen, setIsFiltersOpen] = useState(true);
-  const [theme, setTheme] = useState<AppTheme>('dark');
 
   // Initial Filter State
   const [filters, setFilters] = useState<FilterState>({
@@ -107,6 +107,18 @@ export default function App() {
     };
   }, [dbState]);
 
+  // Count active dimensional filters for the Topbar badge
+  const activeFiltersCount = useMemo(() => {
+    let count = 0;
+    if (filters.zona !== 'TODAS') count++;
+    if (filters.supervisor !== 'TODOS') count++;
+    if (filters.codigoRuta !== 'TODAS') count++;
+    if (filters.producto !== 'TODOS') count++;
+    if (filters.vendedor !== 'TODOS') count++;
+    if (filters.busqueda.trim() !== '') count++;
+    return count;
+  }, [filters]);
+
   // Filtered records
   const filteredVentas = useMemo(() => filterVentas(dbState.ventas, filters), [dbState.ventas, filters]);
   const filteredObjetivos = useMemo(() => filterObjetivos(dbState.objetivos, filters), [dbState.objetivos, filters]);
@@ -165,10 +177,6 @@ export default function App() {
     setActiveTab('overview');
   };
 
-  const toggleTheme = () => {
-    setTheme(prev => (prev === 'dark' ? 'light' : 'dark'));
-  };
-
   // Cross-filtering shortcuts
   const handleSelectZone = (zone: string) => {
     setFilters(prev => ({ ...prev, zona: zone }));
@@ -190,6 +198,18 @@ export default function App() {
     setFilters(prev => ({ ...prev, vendedor: vendor }));
   };
 
+  const handleResetFilters = () => {
+    setFilters({
+      periodo: availablePeriods.includes('sept-26') ? 'sept-26' : availablePeriods[0] || 'TODOS',
+      zona: 'TODAS',
+      supervisor: 'TODOS',
+      codigoRuta: 'TODAS',
+      producto: 'TODOS',
+      vendedor: 'TODOS',
+      busqueda: ''
+    });
+  };
+
   // Authentication gate: Render login screen if no authenticated user session
   if (!currentUser) {
     return (
@@ -202,42 +222,46 @@ export default function App() {
     );
   }
 
+  const showFiltersBar = FILTERABLE_TABS.includes(activeTab);
+
   return (
-    <div className={`flex h-screen w-screen overflow-hidden ${theme === 'light' ? 'theme-light bg-[#F8FAFC] text-[#0F172A]' : 'bg-[#111827] text-[#F9FAFB]'}`}>
-      {/* Sidebar Navigation */}
+    <div className="flex h-screen w-screen overflow-hidden bg-[#0B0F17] text-[#F1F5F9]">
+      {/* Collapsible Sidebar Navigation */}
       <Sidebar
         activeTab={activeTab}
         setActiveTab={setActiveTab}
         currentUser={currentUser}
         onLogout={handleLogout}
-        supabaseConnected={supabaseConnected}
         isOpenMobile={isMobileMenuOpen}
         onCloseMobile={() => setIsMobileMenuOpen(false)}
-        theme={theme}
-        onToggleTheme={toggleTheme}
+        isCollapsed={isSidebarCollapsed}
+        onToggleCollapse={() => setIsSidebarCollapsed(prev => !prev)}
       />
 
       {/* Main Analysis Surface */}
-      <div className="flex flex-1 flex-col overflow-hidden">
-        {/* Top Header */}
+      <div className="flex flex-1 flex-col min-w-0 overflow-hidden">
+        {/* Thin 48px Executive Topbar */}
         <Header
+          activeTab={activeTab}
           onOpenMobileMenu={() => setIsMobileMenuOpen(true)}
           currentPeriod={filters.periodo}
-          currentUser={currentUser}
-          onLogout={handleLogout}
+          availablePeriods={availablePeriods}
+          onPeriodChange={(periodo) => setFilters(prev => ({ ...prev, periodo }))}
           supabaseConnected={supabaseConnected}
           ventas={filteredVentas}
           objetivos={filteredObjetivos}
           cobertura={filteredCobertura}
-          onToggleFilters={() => setIsFiltersOpen(!isFiltersOpen)}
+          showFiltersToggle={showFiltersBar}
+          onToggleFilters={() => setIsFiltersOpen(prev => !prev)}
           isFiltersOpen={isFiltersOpen}
+          activeFiltersCount={activeFiltersCount}
         />
 
-        {/* Scrollable Viewport */}
-        <main className="flex-1 overflow-y-auto p-4 sm:p-6 lg:p-7">
-          <div className="mx-auto max-w-7xl space-y-6">
-            {/* Collapsible Global Filters */}
-            {['overview', 'sales', 'goals', 'coverage', 'rankings'].includes(activeTab) && isFiltersOpen && (
+        {/* Full-Width Scrollable Viewport */}
+        <main className="flex-1 overflow-y-auto bg-[#0B0F17] px-4 py-3.5 lg:px-5 lg:py-4">
+          <div className="w-full space-y-3.5">
+            {/* Collapsible 1-Row Global Filters */}
+            {showFiltersBar && isFiltersOpen && (
               <GlobalFilters
                 filters={filters}
                 onFilterChange={setFilters}
@@ -272,6 +296,7 @@ export default function App() {
                 onSelectProduct={handleSelectProduct}
                 onSelectRoute={handleSelectRoute}
                 onSelectSupervisor={handleSelectSupervisor}
+                onResetFilters={handleResetFilters}
               />
             )}
 
@@ -284,6 +309,7 @@ export default function App() {
                 kpis={kpis}
                 onSelectProduct={handleSelectProduct}
                 onSelectRoute={handleSelectRoute}
+                onResetFilters={handleResetFilters}
               />
             )}
 
@@ -295,6 +321,7 @@ export default function App() {
                 routeAggs={routeAggs}
                 productAggs={productAggs}
                 vendorAggs={vendorAggs}
+                onResetFilters={handleResetFilters}
               />
             )}
 
@@ -306,6 +333,7 @@ export default function App() {
                 zoneAggs={zoneAggs}
                 kpis={kpis}
                 onSelectRoute={handleSelectRoute}
+                onResetFilters={handleResetFilters}
               />
             )}
 
@@ -318,6 +346,8 @@ export default function App() {
                 supervisorAggs={supervisorAggs}
                 onSelectVendor={handleSelectVendor}
                 onSelectRoute={handleSelectRoute}
+                onSelectProduct={handleSelectProduct}
+                onResetFilters={handleResetFilters}
               />
             )}
 
@@ -386,15 +416,15 @@ export default function App() {
 
             {/* Access Denied Guard for Commercial Role attempting restricted routes */}
             {['import', 'users', 'audit', 'supabase'].includes(activeTab) && currentUser.role !== 'admin' && (
-              <div className="rounded-lg border border-[#EF4444]/30 bg-[#EF4444]/10 p-8 text-center shadow-lg">
-                <Shield className="mx-auto h-12 w-12 text-[#EF4444] mb-3" />
-                <h2 className="text-lg font-bold text-[#F9FAFB]">ACCESO RESTRINGIDO (403)</h2>
-                <p className="mt-2 text-xs text-[#9CA3AF] max-w-lg mx-auto leading-relaxed">
-                  Este módulo requiere permisos administrativos. Tu cuenta actual (<span className="text-[#F9FAFB] font-mono">{currentUser.email}</span>) tiene perfil <span className="text-[#38BDF8] font-bold">Equipo Comercial</span>, con acceso exclusivo a consulta y visualización.
+              <div className="rounded-[8px] border border-[#EF4444]/30 bg-[#111622] p-8 text-center">
+                <Shield className="mx-auto h-10 w-10 text-[#EF4444] mb-3" />
+                <h2 className="text-base font-semibold text-[#F1F5F9]">Acceso restringido (403)</h2>
+                <p className="mt-2 text-xs text-[#94A3B8] max-w-lg mx-auto leading-relaxed">
+                  Este módulo requiere permisos administrativos. Tu cuenta actual (<span className="text-[#F1F5F9] font-mono">{currentUser.email}</span>) tiene perfil <span className="text-[#3B82F6] font-medium">Equipo Comercial</span>, con acceso exclusivo a consulta y visualización.
                 </p>
                 <button
                   onClick={() => setActiveTab('overview')}
-                  className="mt-5 inline-flex items-center gap-2 rounded-md bg-[#3B82F6] px-4 py-2 text-xs font-semibold text-white hover:bg-[#2563EB] transition-colors shadow-sm cursor-pointer"
+                  className="mt-5 inline-flex items-center gap-2 rounded-[6px] bg-[#3B82F6] px-4 py-2 text-xs font-medium text-white hover:bg-[#2563EB] transition-colors cursor-pointer"
                 >
                   Volver al Dashboard
                 </button>

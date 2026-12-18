@@ -1,7 +1,11 @@
 import React from 'react';
 import { CommercialKPIs, FilterState } from '../../types/commercial';
-import { formatPeriodDisplay, formatGuaranies, formatTons } from '../../services/dataNormalizer';
-import { ShieldCheck, Activity, AlertCircle, CheckCircle, Database } from 'lucide-react';
+import {
+  formatPeriodDisplay,
+  formatGuaranies,
+  formatTons,
+  formatPercent
+} from '../../services/dataNormalizer';
 
 interface ContextBannerProps {
   filters: FilterState;
@@ -13,82 +17,68 @@ interface ContextBannerProps {
 export const ContextBanner: React.FC<ContextBannerProps> = ({
   filters,
   kpis,
-  totalVentasRecords,
-  supabaseConnected
+  totalVentasRecords
 }) => {
-  // Generate real data-driven narrative diagnosis
-  const generateNarrative = (): string => {
+  const cFact = kpis.cumplimientoFacturacion;
+
+  const statusDotColor =
+    kpis.ventasFacturacion === 0
+      ? 'bg-[#64748B]'
+      : cFact !== null && cFact >= 100
+      ? 'bg-[#10B981]'
+      : cFact !== null && cFact >= 90
+      ? 'bg-[#3B82F6]'
+      : cFact !== null && cFact >= 80
+      ? 'bg-[#F59E0B]'
+      : 'bg-[#EF4444]';
+
+  const periodLabel =
+    filters.periodo === 'TODOS'
+      ? 'Todos los períodos'
+      : formatPeriodDisplay(filters.periodo);
+
+  const buildSummary = (): string => {
     if (kpis.ventasFacturacion === 0) {
-      return 'No se registran ventas para los filtros activos. Seleccione otro período o restablezca las dimensiones de búsqueda.';
+      return `${periodLabel} · Sin registros de ventas para los filtros activos.`;
     }
 
-    const cFact = kpis.cumplimientoFacturacion;
-    const isAboveTarget = cFact !== null && cFact >= 100;
-    const isAcceptable = cFact !== null && cFact >= 90;
+    const diffPrefix = kpis.diferenciaFacturacion > 0 ? '+' : '';
+    const diffFormatted = `${diffPrefix}${formatGuaranies(kpis.diferenciaFacturacion, true)}`;
+    const parts: string[] = [
+      periodLabel,
+      `Cumplimiento de facturación ${formatPercent(cFact)} (${diffFormatted} vs. meta)`,
+      `Volumen ${formatTons(kpis.ventasToneladas, 2)} (${formatPercent(kpis.cumplimientoToneladas)} meta)`
+    ];
 
-    let conclusion = '';
-    if (isAboveTarget) {
-      conclusion = `El cumplimiento de facturación supera la meta establecida con un ${cFact?.toFixed(1)}% (+${formatGuaranies(kpis.diferenciaFacturacion, true)} de superávit monetario).`;
-    } else if (isAcceptable) {
-      conclusion = `El cumplimiento de facturación se ubica en rango controlado con un ${cFact?.toFixed(1)}% (${formatGuaranies(kpis.diferenciaFacturacion, true)} respecto al objetivo mensual).`;
-    } else {
-      conclusion = `El cumplimiento de facturación se encuentra por debajo del objetivo mensual (${cFact?.toFixed(1)}%), generando una brecha comercial de ${formatGuaranies(kpis.diferenciaFacturacion, true)}.`;
-    }
-
-    // Add physical volume context
-    conclusion += ` El despacho físico alcanza ${formatTons(kpis.ventasToneladas, 2)} (${kpis.cumplimientoToneladas?.toFixed(1) || 'N/D'}% de meta física).`;
-
-    // Add dimension context if filtered
     if (filters.zona !== 'TODAS') {
-      conclusion += ` Enfoque territorial activo en zona ${filters.zona}.`;
+      parts.push(`Zona ${filters.zona}`);
     }
     if (filters.producto !== 'TODOS') {
-      conclusion += ` Análisis específico de la línea comercial ${filters.producto}.`;
+      parts.push(`Línea ${filters.producto}`);
     }
 
-    return conclusion;
+    return parts.join(' · ');
   };
 
-  const periodLabel = filters.periodo === 'TODOS'
-    ? 'TODOS LOS PERÍODOS ACUMULADOS'
-    : `${formatPeriodDisplay(filters.periodo).toUpperCase()} (${filters.periodo.toUpperCase()})`;
+  const summaryText = buildSummary();
 
   return (
-    <div className="rounded-lg border border-[#374151] bg-[#1F2937] p-4 sm:p-5 shadow-xs">
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 border-b border-[#374151] pb-3">
-        <div className="flex flex-wrap items-center gap-2 text-xs">
-          <span className="font-bold tracking-tight text-[#F9FAFB]">
-            Diagnóstico Ejecutivo Comercial
-          </span>
-          <span className="text-[#4B5563]">/</span>
-          <span className="text-[#3B82F6] font-semibold">
-            {periodLabel}
-          </span>
-        </div>
-
-        <div className="flex items-center gap-3 text-xs text-[#9CA3AF]">
-          <span className="inline-flex items-center gap-1.5 font-medium">
-            <span className="h-2 w-2 rounded-full bg-[#14B8A6] animate-pulse" />
-            <span>Datos activos</span>
-          </span>
-          <span className="text-[#4B5563]">|</span>
-          <span className="font-mono text-[11px]">{totalVentasRecords} registros</span>
-          <span className="text-[#4B5563]">|</span>
-          <span className="text-[#9CA3AF]">
-            {supabaseConnected ? 'Supabase Sync' : 'Persistencia Local'}
-          </span>
-        </div>
-      </div>
-
-      {/* Narrative Sentence strictly grounded in real data */}
-      <div className="mt-3.5 flex items-start gap-3">
-        <div className="mt-0.5 shrink-0 text-[#3B82F6]">
-          <Activity className="h-5 w-5" />
-        </div>
-        <p className="text-xs sm:text-sm leading-relaxed text-[#F9FAFB]/90 font-medium">
-          {generateNarrative()}
+    <div className="flex min-h-[34px] items-center justify-between gap-3 rounded-[8px] border border-[#1E293B] bg-[#111622] px-3 py-1.5 text-xs">
+      <div className="flex items-center gap-2 min-w-0">
+        <span className={`h-1.5 w-1.5 shrink-0 rounded-full ${statusDotColor}`} />
+        <p
+          title={summaryText}
+          className="truncate text-xs text-[#94A3B8] tabular-nums"
+        >
+          <span className="font-medium text-[#F1F5F9]">{periodLabel}</span>
+          <span className="mx-1.5 text-[#334155]">·</span>
+          <span>{summaryText.slice(periodLabel.length + 3)}</span>
         </p>
       </div>
+
+      <span className="hidden md:inline-block shrink-0 text-[11px] text-[#64748B] tabular-nums">
+        {totalVentasRecords.toLocaleString('es-PY')} registros
+      </span>
     </div>
   );
 };

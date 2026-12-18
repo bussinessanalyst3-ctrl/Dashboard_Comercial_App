@@ -4,27 +4,25 @@ import {
   formatGuaranies,
   formatTons,
   formatPercent,
-  formatPeriodDisplay
+  formatSignedPercent,
+  formatPeriodDisplay,
+  formatInteger
 } from '../services/dataNormalizer';
 import {
-  Calendar,
-  TrendingUp,
-  TrendingDown,
-  AlertCircle,
-  GitCompare,
-  BarChart3,
-  ArrowRight,
-  Layers
-} from 'lucide-react';
+  CHART_TOOLTIP_STYLE,
+  CHART_TOOLTIP_LABEL_STYLE,
+  CHART_GRID_STROKE,
+  AnalyticsEmptyState
+} from './analytics/AnalyticsEmptyState';
+import { AlertCircle, ArrowRight } from 'lucide-react';
 import {
-  BarChart,
-  Bar,
+  AreaChart,
+  Area,
   XAxis,
   YAxis,
   CartesianGrid,
   Tooltip,
-  ResponsiveContainer,
-  Legend
+  ResponsiveContainer
 } from 'recharts';
 
 interface HistoricalComparisonProps {
@@ -38,8 +36,11 @@ export const HistoricalComparison: React.FC<HistoricalComparisonProps> = ({
   currentPeriod,
   onSelectPeriod
 }) => {
+  const [chartMetric, setChartMetric] = useState<'facturacion' | 'toneladas'>('facturacion');
   const [basePeriod, setBasePeriod] = useState<string>(
-    currentPeriod && currentPeriod !== 'TODOS' ? currentPeriod : (timeline[timeline.length - 1]?.periodo || 'sept-26')
+    currentPeriod && currentPeriod !== 'TODOS'
+      ? currentPeriod
+      : timeline[timeline.length - 1]?.periodo || 'sept-26'
   );
 
   const [comparePeriod, setComparePeriod] = useState<string>(() => {
@@ -69,216 +70,293 @@ export const HistoricalComparison: React.FC<HistoricalComparisonProps> = ({
   const factYoY = basePoint && yoyPoint ? calcDelta(basePoint.realFact, yoyPoint.realFact) : null;
   const tonYoY = basePoint && yoyPoint ? calcDelta(basePoint.realTon, yoyPoint.realTon) : null;
 
+  // Totals for chronological table
+  const totalRealFact = timeline.reduce((acc, t) => acc + t.realFact, 0);
+  const totalObjFact = timeline.reduce((acc, t) => acc + t.objetivoFact, 0);
+  const totalRealTon = timeline.reduce((acc, t) => acc + t.realTon, 0);
+  const totalObjTon = timeline.reduce((acc, t) => acc + t.objetivoTon, 0);
+  const totalCumplFact = totalObjFact > 0 ? (totalRealFact / totalObjFact) * 100 : null;
+  const totalCumplTon = totalObjTon > 0 ? (totalRealTon / totalObjTon) * 100 : null;
+
   return (
-    <div className="space-y-6">
-      {/* Header & Period Selectors */}
-      <div className="rounded-lg border border-[#374151] bg-[#1F2937] p-5 shadow-sm">
-        <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4 pb-4 border-b border-[#374151]">
-          <div>
-            <div className="flex items-center gap-2 text-[10px] font-semibold text-[#9CA3AF] uppercase tracking-wider">
-              <span>SERIES TEMPORALES Y BENCHMARKS</span>
-              <span>/</span>
-              <span className="text-[#3B82F6] font-bold">COMPARATIVA INTERMENSUAL</span>
-            </div>
-            <h2 className="mt-1 text-base font-bold text-[#F9FAFB]">
-              Comparativa Histórica MoM (Mes contra Mes) & YoY (Año contra Año)
-            </h2>
+    <div className="space-y-3.5">
+      {/* Compact Period Comparison Controls Bar */}
+      <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3 rounded-[8px] border border-[#1E293B] bg-[#111622] px-4 py-3">
+        <div className="flex flex-wrap items-center gap-3 text-xs">
+          <div className="flex items-center gap-2">
+            <span className="text-[11px] font-medium text-[#94A3B8]">Base:</span>
+            <select
+              value={basePeriod}
+              onChange={e => setBasePeriod(e.target.value)}
+              className="h-7 rounded-[6px] border border-[#1E293B] bg-[#182030] px-2 text-xs font-medium text-[#F1F5F9] focus:border-[#3B82F6] focus:outline-hidden cursor-pointer"
+            >
+              {timeline.map(t => (
+                <option key={t.periodo} value={t.periodo}>
+                  {formatPeriodDisplay(t.periodo)}
+                </option>
+              ))}
+            </select>
           </div>
 
-          <div className="flex flex-wrap items-center gap-3">
-            <div>
-              <span className="text-[10px] font-medium text-[#9CA3AF] uppercase block mb-1">
-                Período Base:
-              </span>
-              <select
-                value={basePeriod}
-                onChange={e => setBasePeriod(e.target.value)}
-                className="h-8 rounded-md border border-[#374151] bg-[#111827] px-2.5 text-xs font-semibold text-[#F9FAFB] focus:border-[#3B82F6] focus:outline-hidden focus:ring-1 focus:ring-[#3B82F6] cursor-pointer"
-              >
-                {timeline.map(t => (
-                  <option key={t.periodo} value={t.periodo}>
-                    {formatPeriodDisplay(t.periodo).toUpperCase()} ({t.periodo})
-                  </option>
-                ))}
-              </select>
-            </div>
-
-            <div>
-              <span className="text-[10px] font-medium text-[#9CA3AF] uppercase block mb-1">
-                Comparar contra:
-              </span>
-              <select
-                value={comparePeriod}
-                onChange={e => setComparePeriod(e.target.value)}
-                className="h-8 rounded-md border border-[#374151] bg-[#111827] px-2.5 text-xs font-semibold text-[#F9FAFB] focus:border-[#3B82F6] focus:outline-hidden focus:ring-1 focus:ring-[#3B82F6] cursor-pointer"
-              >
-                {timeline.map(t => (
-                  <option key={t.periodo} value={t.periodo}>
-                    {formatPeriodDisplay(t.periodo).toUpperCase()} ({t.periodo})
-                  </option>
-                ))}
-              </select>
-            </div>
+          <div className="flex items-center gap-2">
+            <span className="text-[11px] font-medium text-[#94A3B8]">Comparar vs.:</span>
+            <select
+              value={comparePeriod}
+              onChange={e => setComparePeriod(e.target.value)}
+              className="h-7 rounded-[6px] border border-[#1E293B] bg-[#182030] px-2 text-xs font-medium text-[#F1F5F9] focus:border-[#3B82F6] focus:outline-hidden cursor-pointer"
+            >
+              {timeline.map(t => (
+                <option key={t.periodo} value={t.periodo}>
+                  {formatPeriodDisplay(t.periodo)}
+                </option>
+              ))}
+            </select>
           </div>
         </div>
 
-        {/* Audit Status of Selected Base Month */}
-        <div className="mt-4 flex flex-wrap items-center gap-4 text-xs text-[#9CA3AF]">
-          <span className="text-[#6B7280]">Completitud de {formatPeriodDisplay(basePeriod)}:</span>
+        {/* Inline Completeness Indicators */}
+        <div className="flex flex-wrap items-center gap-3 text-[11px] text-[#94A3B8]">
           <span className="inline-flex items-center gap-1.5">
-            <span className={`h-2 w-2 rounded-full ${basePoint?.hasVentas ? 'bg-[#14B8A6]' : 'bg-[#EF4444]'}`} />
-            <span className={basePoint?.hasVentas ? 'text-[#D1D5DB]' : 'text-[#9CA3AF]'}>{basePoint?.hasVentas ? 'Ventas presentes' : 'Sin ventas'}</span>
+            <span className={`h-1.5 w-1.5 rounded-full ${basePoint?.hasVentas ? 'bg-[#10B981]' : 'bg-[#EF4444]'}`} />
+            Ventas
           </span>
           <span className="inline-flex items-center gap-1.5">
-            <span className={`h-2 w-2 rounded-full ${basePoint?.hasObjetivos ? 'bg-[#14B8A6]' : 'bg-[#EF4444]'}`} />
-            <span className={basePoint?.hasObjetivos ? 'text-[#D1D5DB]' : 'text-[#9CA3AF]'}>{basePoint?.hasObjetivos ? 'Objetivos presentes' : 'Sin objetivos'}</span>
+            <span className={`h-1.5 w-1.5 rounded-full ${basePoint?.hasObjetivos ? 'bg-[#10B981]' : 'bg-[#EF4444]'}`} />
+            Objetivos
           </span>
           <span className="inline-flex items-center gap-1.5">
-            <span className={`h-2 w-2 rounded-full ${basePoint?.hasCobertura ? 'bg-[#14B8A6]' : 'bg-[#EF4444]'}`} />
-            <span className={basePoint?.hasCobertura ? 'text-[#D1D5DB]' : 'text-[#9CA3AF]'}>{basePoint?.hasCobertura ? 'Cobertura presente' : 'Sin cobertura'}</span>
+            <span className={`h-1.5 w-1.5 rounded-full ${basePoint?.hasCobertura ? 'bg-[#10B981]' : 'bg-[#EF4444]'}`} />
+            Cobertura
           </span>
         </div>
       </div>
 
-      {/* COMPARATIVE PANELS */}
-      <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
-        {/* PANEL 1: MoM */}
-        <div className="rounded-lg border border-[#374151] bg-[#1F2937] p-5 shadow-sm">
-          <div className="flex items-center justify-between border-b border-[#374151] pb-3 mb-4">
-            <div className="flex items-center gap-2">
-              <Calendar className="h-4 w-4 text-[#3B82F6]" />
-              <h3 className="text-xs font-bold uppercase tracking-wider text-[#F9FAFB]">
-                Variación Intermensual (MoM: {basePeriod} vs {comparePeriod})
-              </h3>
+      {/* HISTORICAL LINE / SUBTLE AREA CHART */}
+      <div className="rounded-[8px] border border-[#1E293B] bg-[#111622] p-4">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#1E293B] pb-2.5 mb-3">
+          <div>
+            <h3 className="text-xs font-semibold tracking-tight text-[#F1F5F9]">
+              Serie Histórica · Real vs. Meta
+            </h3>
+            <p className="text-[11px] text-[#64748B]">
+              Evolución consolidada con referencia punteada de objetivo
+            </p>
+          </div>
+
+          <div className="flex items-center gap-3">
+            <div className="hidden sm:flex items-center gap-3 text-[11px] text-[#94A3B8]">
+              <span className="inline-flex items-center gap-1.5">
+                <span className="h-0.5 w-3.5 rounded-full bg-[#3B82F6]" /> Real
+              </span>
+              <span className="inline-flex items-center gap-1.5">
+                <span className="h-0.5 w-3.5 border-b border-dashed border-[#64748B]" /> Meta
+              </span>
             </div>
+
+            <div className="inline-flex items-center rounded-[6px] border border-[#1E293B] bg-[#0B0F17] p-0.5 text-[11px]">
+              <button
+                type="button"
+                onClick={() => setChartMetric('facturacion')}
+                className={`rounded-[4px] px-2 py-0.5 font-medium transition-colors cursor-pointer ${
+                  chartMetric === 'facturacion'
+                    ? 'bg-[#3B82F6] text-white'
+                    : 'text-[#94A3B8] hover:text-[#F1F5F9]'
+                }`}
+              >
+                Facturación (PYG)
+              </button>
+              <button
+                type="button"
+                onClick={() => setChartMetric('toneladas')}
+                className={`rounded-[4px] px-2 py-0.5 font-medium transition-colors cursor-pointer ${
+                  chartMetric === 'toneladas'
+                    ? 'bg-[#3B82F6] text-white'
+                    : 'text-[#94A3B8] hover:text-[#F1F5F9]'
+                }`}
+              >
+                Volumen (Ton)
+              </button>
+            </div>
+          </div>
+        </div>
+
+        {timeline.length === 0 ? (
+          <AnalyticsEmptyState compact message="Sin datos históricos registrados." />
+        ) : (
+          <div className="h-60 w-full">
+            <ResponsiveContainer width="100%" height="100%">
+              <AreaChart
+                data={timeline.map(t => ({
+                  name: formatPeriodDisplay(t.periodo),
+                  Real: chartMetric === 'facturacion' ? Math.round(t.realFact / 1_000_000) : t.realTon,
+                  Meta: chartMetric === 'facturacion' ? Math.round(t.objetivoFact / 1_000_000) : t.objetivoTon
+                }))}
+                margin={{ top: 8, right: 12, left: -6, bottom: 0 }}
+              >
+                <defs>
+                  <linearGradient id="histAreaFill" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="5%" stopColor="#3B82F6" stopOpacity={0.08} />
+                    <stop offset="95%" stopColor="#3B82F6" stopOpacity={0.0} />
+                  </linearGradient>
+                </defs>
+                <CartesianGrid stroke={CHART_GRID_STROKE} vertical={false} />
+                <XAxis
+                  dataKey="name"
+                  axisLine={{ stroke: '#1E293B' }}
+                  tickLine={false}
+                  tick={{ fontSize: 11, fill: '#94A3B8' }}
+                />
+                <YAxis
+                  axisLine={false}
+                  tickLine={false}
+                  tick={{ fontSize: 11, fill: '#64748B' }}
+                  tickFormatter={v =>
+                    chartMetric === 'facturacion'
+                      ? `₲${Number(v).toLocaleString('es-PY')}M`
+                      : `${Number(v).toLocaleString('es-PY')}T`
+                  }
+                />
+                <Tooltip
+                  formatter={(val: any, name: any) => [
+                    chartMetric === 'facturacion'
+                      ? formatGuaranies(Number(val) * 1_000_000)
+                      : formatTons(Number(val), 2),
+                    name === 'Real' ? 'Venta Real' : 'Meta del Período'
+                  ]}
+                  contentStyle={CHART_TOOLTIP_STYLE}
+                  labelStyle={CHART_TOOLTIP_LABEL_STYLE}
+                />
+                <Area
+                  type="monotone"
+                  dataKey="Meta"
+                  stroke="#64748B"
+                  strokeWidth={1.5}
+                  strokeDasharray="4 4"
+                  fill="none"
+                />
+                <Area
+                  type="monotone"
+                  dataKey="Real"
+                  stroke="#3B82F6"
+                  strokeWidth={2}
+                  fill="url(#histAreaFill)"
+                />
+              </AreaChart>
+            </ResponsiveContainer>
+          </div>
+        )}
+      </div>
+
+      {/* FLAT COMPARATIVE PANELS (MoM & YoY) */}
+      <div className="grid grid-cols-1 gap-3.5 md:grid-cols-2">
+        {/* MoM Panel */}
+        <div className="rounded-[8px] border border-[#1E293B] bg-[#111622] p-4">
+          <div className="flex items-center justify-between border-b border-[#1E293B] pb-2.5 mb-3">
+            <h3 className="text-xs font-semibold tracking-tight text-[#F1F5F9]">
+              Variación MoM · {formatPeriodDisplay(basePeriod)} vs. {formatPeriodDisplay(comparePeriod)}
+            </h3>
           </div>
 
           {!basePoint || !comparePoint ? (
-            <div className="py-8 text-center text-xs text-[#9CA3AF]">
-              Datos insuficientes para el período seleccionado.
+            <div className="py-6 text-center text-xs text-[#64748B]">
+              Datos insuficientes para comparar períodos.
             </div>
           ) : (
-            <div className="space-y-3">
-              {/* Facturación MoM */}
-              <div className="rounded-md border border-[#374151] bg-[#111827] p-3.5">
-                <div className="flex items-center justify-between text-xs mb-1.5">
-                  <span className="text-[#9CA3AF] font-medium">Facturación Real</span>
-                  <span
-                    className={`font-semibold inline-flex items-center gap-1 font-mono tabular-nums ${
-                      (factMoM?.pct || 0) >= 0 ? 'text-[#14B8A6]' : 'text-[#EF4444]'
-                    }`}
-                  >
-                    {(factMoM?.pct || 0) >= 0 ? <TrendingUp className="h-3 w-3" /> : <TrendingDown className="h-3 w-3" />}
-                    {typeof factMoM?.pct === 'number' ? `${factMoM.pct >= 0 ? '+' : ''}${factMoM.pct.toFixed(1)}%` : 'N/D'}
-                  </span>
+            <div className="divide-y divide-[#1E293B] text-xs">
+              <div className="flex items-center justify-between py-2.5">
+                <div>
+                  <div className="text-[#94A3B8]">Facturación Real</div>
+                  <div className="mt-0.5 text-[11px] text-[#64748B] tabular-nums">
+                    {formatGuaranies(basePoint.realFact, true)} vs. {formatGuaranies(comparePoint.realFact, true)}
+                  </div>
                 </div>
-                <div className="flex items-center justify-between text-xs">
-                  <span className="text-[#F9FAFB] font-bold font-mono tabular-nums">{formatGuaranies(basePoint.realFact)}</span>
-                  <span className="text-[#9CA3AF] font-mono tabular-nums">vs {formatGuaranies(comparePoint.realFact)}</span>
-                </div>
-                <div className="mt-1.5 text-[11px] font-mono tabular-nums text-[#9CA3AF]">
-                  Delta: {(factMoM?.diff || 0) >= 0 ? '+' : ''}{formatGuaranies(factMoM?.diff, true)}
+                <div className="text-right tabular-nums">
+                  <div className={`font-semibold ${(factMoM?.pct ?? 0) >= 0 ? 'text-[#10B981]' : 'text-[#EF4444]'}`}>
+                    {typeof factMoM?.pct === 'number' ? formatSignedPercent(factMoM.pct, 1) : 'N/D'}
+                  </div>
+                  <div className="text-[11px] text-[#94A3B8]">
+                    {(factMoM?.diff ?? 0) > 0 ? '+' : ''}
+                    {formatGuaranies(factMoM?.diff, true)}
+                  </div>
                 </div>
               </div>
 
-              {/* Toneladas MoM */}
-              <div className="rounded-md border border-[#374151] bg-[#111827] p-3.5">
-                <div className="flex items-center justify-between text-xs mb-1.5">
-                  <span className="text-[#9CA3AF] font-medium">Despacho en Toneladas</span>
-                  <span
-                    className={`font-semibold inline-flex items-center gap-1 font-mono tabular-nums ${
-                      (tonMoM?.pct || 0) >= 0 ? 'text-[#14B8A6]' : 'text-[#EF4444]'
-                    }`}
-                  >
-                    {(tonMoM?.pct || 0) >= 0 ? <TrendingUp className="h-3 w-3" /> : <TrendingDown className="h-3 w-3" />}
-                    {typeof tonMoM?.pct === 'number' ? `${tonMoM.pct >= 0 ? '+' : ''}${tonMoM.pct.toFixed(1)}%` : 'N/D'}
-                  </span>
+              <div className="flex items-center justify-between py-2.5">
+                <div>
+                  <div className="text-[#94A3B8]">Volumen Despachado</div>
+                  <div className="mt-0.5 text-[11px] text-[#64748B] tabular-nums">
+                    {formatTons(basePoint.realTon, 2)} vs. {formatTons(comparePoint.realTon, 2)}
+                  </div>
                 </div>
-                <div className="flex items-center justify-between text-xs">
-                  <span className="text-[#F9FAFB] font-bold font-mono tabular-nums">{formatTons(basePoint.realTon, 2)}</span>
-                  <span className="text-[#9CA3AF] font-mono tabular-nums">vs {formatTons(comparePoint.realTon, 2)}</span>
-                </div>
-                <div className="mt-1.5 text-[11px] font-mono tabular-nums text-[#9CA3AF]">
-                  Delta: {(tonMoM?.diff || 0) >= 0 ? '+' : ''}{formatTons(tonMoM?.diff, 2)}
+                <div className="text-right tabular-nums">
+                  <div className={`font-semibold ${(tonMoM?.pct ?? 0) >= 0 ? 'text-[#10B981]' : 'text-[#EF4444]'}`}>
+                    {typeof tonMoM?.pct === 'number' ? formatSignedPercent(tonMoM.pct, 1) : 'N/D'}
+                  </div>
+                  <div className="text-[11px] text-[#94A3B8]">
+                    {(tonMoM?.diff ?? 0) > 0 ? '+' : ''}
+                    {formatTons(tonMoM?.diff, 2)}
+                  </div>
                 </div>
               </div>
 
-              {/* Clientes MoM */}
-              <div className="rounded-md border border-[#374151] bg-[#111827] p-3.5">
-                <div className="flex items-center justify-between text-xs mb-1.5">
-                  <span className="text-[#9CA3AF] font-medium">Clientes Efectivos</span>
-                  <span
-                    className={`font-semibold font-mono tabular-nums ${
-                      (cobMoM?.pct || 0) >= 0 ? 'text-[#14B8A6]' : 'text-[#EF4444]'
-                    }`}
-                  >
-                    {typeof cobMoM?.pct === 'number' ? `${cobMoM.pct >= 0 ? '+' : ''}${cobMoM.pct.toFixed(1)}%` : 'N/D'}
-                  </span>
+              <div className="flex items-center justify-between py-2.5">
+                <div>
+                  <div className="text-[#94A3B8]">Clientes Efectivos</div>
+                  <div className="mt-0.5 text-[11px] text-[#64748B] tabular-nums">
+                    {formatInteger(basePoint.clientesReal)} vs. {formatInteger(comparePoint.clientesReal)} cli
+                  </div>
                 </div>
-                <div className="flex items-center justify-between text-xs">
-                  <span className="text-[#F9FAFB] font-bold font-mono tabular-nums">{basePoint.clientesReal} clientes</span>
-                  <span className="text-[#9CA3AF] font-mono tabular-nums">vs {comparePoint.clientesReal} clientes</span>
+                <div className="text-right tabular-nums">
+                  <div className={`font-semibold ${(cobMoM?.pct ?? 0) >= 0 ? 'text-[#10B981]' : 'text-[#EF4444]'}`}>
+                    {typeof cobMoM?.pct === 'number' ? formatSignedPercent(cobMoM.pct, 1) : 'N/D'}
+                  </div>
                 </div>
               </div>
             </div>
           )}
         </div>
 
-        {/* PANEL 2: YoY */}
-        <div className="rounded-lg border border-[#374151] bg-[#1F2937] p-5 shadow-sm">
-          <div className="flex items-center justify-between border-b border-[#374151] pb-3 mb-4">
-            <div className="flex items-center gap-2">
-              <BarChart3 className="h-4 w-4 text-[#38BDF8]" />
-              <h3 className="text-xs font-bold uppercase tracking-wider text-[#F9FAFB]">
-                Comparativa Interanual (YoY: {basePeriod} vs {yoyTargetPeriod})
-              </h3>
-            </div>
+        {/* YoY Panel */}
+        <div className="rounded-[8px] border border-[#1E293B] bg-[#111622] p-4">
+          <div className="flex items-center justify-between border-b border-[#1E293B] pb-2.5 mb-3">
+            <h3 className="text-xs font-semibold tracking-tight text-[#F1F5F9]">
+              Variación YoY · {basePeriod} vs. {yoyTargetPeriod}
+            </h3>
           </div>
 
           {!yoyPoint ? (
-            <div className="rounded-md border border-[#F59E0B]/30 bg-[#F59E0B]/10 p-4 text-xs text-[#F59E0B]">
-              <div className="flex items-center gap-2 font-bold mb-1.5">
-                <AlertCircle className="h-4 w-4 shrink-0" />
-                Período del año previo ({yoyTargetPeriod}) no detectado
+            <div className="flex items-start gap-2.5 rounded-[6px] border border-[#F59E0B]/25 bg-[#F59E0B]/8 p-3 text-xs text-[#F59E0B]">
+              <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
+              <div>
+                <div className="font-medium">Período interanual ({yoyTargetPeriod}) no cargado</div>
+                <p className="mt-1 text-[11px] text-[#94A3B8] leading-relaxed">
+                  Importa el archivo correspondiente a {yoyTargetPeriod} en Data Management para habilitar la comparación interanual directa.
+                </p>
               </div>
-              <p className="text-[#D1D5DB] leading-relaxed">
-                Importe el archivo histórico correspondiente a {yoyTargetPeriod} desde el módulo de Gestión de Datos para activar la comparación interanual directa.
-              </p>
             </div>
           ) : (
-            <div className="space-y-3">
-              <div className="rounded-md border border-[#374151] bg-[#111827] p-3.5">
-                <div className="flex items-center justify-between text-xs mb-1.5">
-                  <span className="text-[#9CA3AF] font-medium">Crecimiento Anual Facturación</span>
-                  <span
-                    className={`font-semibold inline-flex items-center gap-1 font-mono tabular-nums ${
-                      (factYoY?.pct || 0) >= 0 ? 'text-[#14B8A6]' : 'text-[#EF4444]'
-                    }`}
-                  >
-                    {(factYoY?.pct || 0) >= 0 ? <TrendingUp className="h-3 w-3" /> : <TrendingDown className="h-3 w-3" />}
-                    {typeof factYoY?.pct === 'number' ? `${factYoY.pct >= 0 ? '+' : ''}${factYoY.pct.toFixed(1)}% YoY` : 'N/D'}
-                  </span>
+            <div className="divide-y divide-[#1E293B] text-xs">
+              <div className="flex items-center justify-between py-2.5">
+                <div>
+                  <div className="text-[#94A3B8]">Facturación Anual</div>
+                  <div className="mt-0.5 text-[11px] text-[#64748B] tabular-nums">
+                    {formatGuaranies(basePoint?.realFact, true)} vs. {formatGuaranies(yoyPoint.realFact, true)}
+                  </div>
                 </div>
-                <div className="flex items-center justify-between text-xs">
-                  <span className="text-[#F9FAFB] font-bold font-mono tabular-nums">{formatGuaranies(basePoint?.realFact)}</span>
-                  <span className="text-[#9CA3AF] font-mono tabular-nums">vs {formatGuaranies(yoyPoint.realFact)}</span>
+                <div className={`font-semibold tabular-nums ${(factYoY?.pct ?? 0) >= 0 ? 'text-[#10B981]' : 'text-[#EF4444]'}`}>
+                  {typeof factYoY?.pct === 'number' ? `${formatSignedPercent(factYoY.pct, 1)} YoY` : 'N/D'}
                 </div>
               </div>
 
-              <div className="rounded-md border border-[#374151] bg-[#111827] p-3.5">
-                <div className="flex items-center justify-between text-xs mb-1.5">
-                  <span className="text-[#9CA3AF] font-medium">Crecimiento Anual Toneladas</span>
-                  <span
-                    className={`font-semibold inline-flex items-center gap-1 font-mono tabular-nums ${
-                      (tonYoY?.pct || 0) >= 0 ? 'text-[#14B8A6]' : 'text-[#EF4444]'
-                    }`}
-                  >
-                    {typeof tonYoY?.pct === 'number' ? `${tonYoY.pct >= 0 ? '+' : ''}${tonYoY.pct.toFixed(1)}% YoY` : 'N/D'}
-                  </span>
+              <div className="flex items-center justify-between py-2.5">
+                <div>
+                  <div className="text-[#94A3B8]">Volumen Anual</div>
+                  <div className="mt-0.5 text-[11px] text-[#64748B] tabular-nums">
+                    {formatTons(basePoint?.realTon, 2)} vs. {formatTons(yoyPoint.realTon, 2)}
+                  </div>
                 </div>
-                <div className="flex items-center justify-between text-xs">
-                  <span className="text-[#F9FAFB] font-bold font-mono tabular-nums">{formatTons(basePoint?.realTon, 2)}</span>
-                  <span className="text-[#9CA3AF] font-mono tabular-nums">vs {formatTons(yoyPoint.realTon, 2)}</span>
+                <div className={`font-semibold tabular-nums ${(tonYoY?.pct ?? 0) >= 0 ? 'text-[#10B981]' : 'text-[#EF4444]'}`}>
+                  {typeof tonYoY?.pct === 'number' ? `${formatSignedPercent(tonYoY.pct, 1)} YoY` : 'N/D'}
                 </div>
               </div>
             </div>
@@ -286,66 +364,124 @@ export const HistoricalComparison: React.FC<HistoricalComparisonProps> = ({
         </div>
       </div>
 
-      {/* HISTORICAL TABLE */}
-      <div className="rounded-lg border border-[#374151] bg-[#1F2937] p-5 shadow-sm">
-        <h3 className="text-xs font-bold uppercase tracking-wider text-[#F9FAFB] mb-3">
-          Historial Cronológico de Períodos
-        </h3>
-        <div className="overflow-x-auto rounded-md border border-[#374151]">
-          <table className="w-full text-left text-xs border-collapse">
-            <thead>
-              <tr className="border-b border-[#374151] bg-[#111827] text-[10px] font-bold text-[#9CA3AF] uppercase tracking-wider">
-                <th className="py-2.5 px-3">Período</th>
-                <th className="py-2.5 px-3 text-right">Facturación Real</th>
-                <th className="py-2.5 px-3 text-right">Meta Presupuesto</th>
-                <th className="py-2.5 px-3 text-right">% Fact</th>
-                <th className="py-2.5 px-3 text-right">Toneladas Real</th>
-                <th className="py-2.5 px-3 text-right">Meta Ton</th>
-                <th className="py-2.5 px-3 text-right">% Ton</th>
-                <th className="py-2.5 px-3 text-right">Clientes Cobertura</th>
-                <th className="py-2.5 px-3 text-center">Acción</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-[#374151]">
-              {timeline.map(t => (
-                <tr key={t.periodo} className="hover:bg-[#111827]/60 text-[#F9FAFB] transition-colors">
-                  <td className="py-2.5 px-3 font-semibold text-[#F9FAFB]">
-                    {formatPeriodDisplay(t.periodo)} ({t.periodo})
-                  </td>
-                  <td className="py-2.5 px-3 text-right font-bold text-[#F9FAFB] font-mono tabular-nums">
-                    {formatGuaranies(t.realFact)}
-                  </td>
-                  <td className="py-2.5 px-3 text-right text-[#9CA3AF] font-mono tabular-nums">
-                    {formatGuaranies(t.objetivoFact)}
-                  </td>
-                  <td className="py-2.5 px-3 text-right font-semibold text-[#14B8A6] font-mono tabular-nums">
-                    {formatPercent(t.cumplimientoFact)}
-                  </td>
-                  <td className="py-2.5 px-3 text-right text-[#F9FAFB] font-mono tabular-nums">
-                    {formatTons(t.realTon, 2)}
-                  </td>
-                  <td className="py-2.5 px-3 text-right text-[#9CA3AF] font-mono tabular-nums">
-                    {formatTons(t.objetivoTon, 2)}
-                  </td>
-                  <td className="py-2.5 px-3 text-right font-semibold text-[#14B8A6] font-mono tabular-nums">
-                    {formatPercent(t.cumplimientoTon)}
-                  </td>
-                  <td className="py-2.5 px-3 text-right text-[#9CA3AF] font-mono tabular-nums">
-                    {t.clientesReal} / {t.coberturaObj} cli ({formatPercent(t.cumplimientoCob)})
-                  </td>
-                  <td className="py-2.5 px-3 text-center">
-                    <button
-                      onClick={() => onSelectPeriod(t.periodo)}
-                      className="rounded px-2.5 py-1 text-xs font-semibold text-[#3B82F6] hover:bg-[#3B82F6]/10 transition-colors cursor-pointer"
-                    >
-                      Filtrar
-                    </button>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+      {/* HIGH-DENSITY CHRONOLOGICAL TABLE */}
+      <div className="rounded-[8px] border border-[#1E293B] bg-[#111622] overflow-hidden">
+        <div className="border-b border-[#1E293B] px-4 py-3">
+          <h3 className="text-xs font-semibold tracking-tight text-[#F1F5F9]">
+            Historial Cronológico de Períodos ({formatInteger(timeline.length)})
+          </h3>
         </div>
+
+        {timeline.length === 0 ? (
+          <AnalyticsEmptyState message="No existen períodos registrados." />
+        ) : (
+          <div className="max-h-[400px] overflow-auto">
+            <table className="w-full text-left text-[13px] border-collapse">
+              <thead className="sticky top-0 z-20 bg-[#111622] shadow-[inset_0_-1px_0_#1E293B]">
+                <tr className="text-[11px] font-medium uppercase tracking-[0.05em] text-[#94A3B8]">
+                  <th className="sticky left-0 z-30 bg-[#111622] py-2.5 px-3.5 min-w-[160px]">Período</th>
+                  <th className="py-2.5 px-3 text-right whitespace-nowrap">Facturación Real</th>
+                  <th className="py-2.5 px-3 text-right whitespace-nowrap">Meta (PYG)</th>
+                  <th className="py-2.5 px-3 text-right whitespace-nowrap min-w-[135px]">% Fact.</th>
+                  <th className="py-2.5 px-3 text-right whitespace-nowrap">Volumen Real</th>
+                  <th className="py-2.5 px-3 text-right whitespace-nowrap">Meta Ton</th>
+                  <th className="py-2.5 px-3 text-right whitespace-nowrap">% Ton</th>
+                  <th className="py-2.5 px-3 text-right whitespace-nowrap">Cobertura</th>
+                  <th className="py-2.5 px-3.5 text-right whitespace-nowrap">Acción</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-[#1E293B]">
+                {timeline.map(t => {
+                  const cFact = t.cumplimientoFact ?? 0;
+                  const barColor =
+                    cFact >= 100 ? 'bg-[#10B981]' : cFact >= 90 ? 'bg-[#3B82F6]' : cFact >= 80 ? 'bg-[#F59E0B]' : 'bg-[#EF4444]';
+                  const pctColor =
+                    t.cumplimientoFact === null
+                      ? 'text-[#64748B]'
+                      : cFact >= 100
+                      ? 'text-[#10B981]'
+                      : cFact >= 90
+                      ? 'text-[#3B82F6]'
+                      : 'text-[#EF4444]';
+
+                  return (
+                    <tr key={t.periodo} className="group h-9 hover:bg-[#182030] text-[#F1F5F9] transition-colors">
+                      <td className="sticky left-0 z-10 bg-[#111622] group-hover:bg-[#182030] py-2 px-3.5 font-medium whitespace-nowrap transition-colors">
+                        {formatPeriodDisplay(t.periodo)}
+                      </td>
+                      <td className="py-2 px-3 text-right font-medium tabular-nums whitespace-nowrap">
+                        {formatGuaranies(t.realFact)}
+                      </td>
+                      <td className="py-2 px-3 text-right text-[#94A3B8] tabular-nums whitespace-nowrap">
+                        {formatGuaranies(t.objetivoFact)}
+                      </td>
+                      <td className="py-2 px-3 text-right tabular-nums whitespace-nowrap">
+                        <div className="flex items-center justify-end gap-2">
+                          <div className="h-[5px] w-14 rounded-full bg-[#182030] overflow-hidden shrink-0">
+                            <div
+                              className={`h-full rounded-full ${barColor}`}
+                              style={{ width: `${Math.min(Math.max(cFact, 0), 100)}%` }}
+                            />
+                          </div>
+                          <span className={`font-medium w-12 text-right ${pctColor}`}>
+                            {formatPercent(t.cumplimientoFact)}
+                          </span>
+                        </div>
+                      </td>
+                      <td className="py-2 px-3 text-right tabular-nums whitespace-nowrap">
+                        {formatTons(t.realTon, 2)}
+                      </td>
+                      <td className="py-2 px-3 text-right text-[#94A3B8] tabular-nums whitespace-nowrap">
+                        {formatTons(t.objetivoTon, 2)}
+                      </td>
+                      <td className="py-2 px-3 text-right font-medium tabular-nums whitespace-nowrap">
+                        <span className={(t.cumplimientoTon ?? 0) >= 100 ? 'text-[#10B981]' : 'text-[#F59E0B]'}>
+                          {formatPercent(t.cumplimientoTon)}
+                        </span>
+                      </td>
+                      <td className="py-2 px-3 text-right text-[#94A3B8] tabular-nums whitespace-nowrap">
+                        {formatInteger(t.clientesReal)} / {formatInteger(t.coberturaObj)} ({formatPercent(t.cumplimientoCob)})
+                      </td>
+                      <td className="py-2 px-3.5 text-right whitespace-nowrap">
+                        <button
+                          type="button"
+                          onClick={() => onSelectPeriod(t.periodo)}
+                          className="inline-flex items-center gap-1 text-xs font-medium text-[#3B82F6] hover:text-[#60A5FA] cursor-pointer"
+                        >
+                          <span>Filtrar</span>
+                          <ArrowRight className="h-3 w-3" />
+                        </button>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+              <tfoot className="sticky bottom-0 z-20 bg-[#151C2C] shadow-[inset_0_1px_0_#334155]">
+                <tr className="h-10 text-xs font-semibold text-[#F1F5F9] tabular-nums">
+                  <td className="sticky left-0 z-30 bg-[#151C2C] py-2 px-3.5 text-[11px] uppercase tracking-[0.05em] text-[#94A3B8]">
+                    Acumulado ({formatInteger(timeline.length)})
+                  </td>
+                  <td className="py-2 px-3 text-right whitespace-nowrap">{formatGuaranies(totalRealFact)}</td>
+                  <td className="py-2 px-3 text-right text-[#94A3B8] whitespace-nowrap">{formatGuaranies(totalObjFact)}</td>
+                  <td className="py-2 px-3 text-right whitespace-nowrap">
+                    <span className={(totalCumplFact ?? 0) >= 100 ? 'text-[#10B981]' : 'text-[#F59E0B]'}>
+                      {formatPercent(totalCumplFact)}
+                    </span>
+                  </td>
+                  <td className="py-2 px-3 text-right whitespace-nowrap">{formatTons(totalRealTon, 2)}</td>
+                  <td className="py-2 px-3 text-right text-[#94A3B8] whitespace-nowrap">{formatTons(totalObjTon, 2)}</td>
+                  <td className="py-2 px-3 text-right whitespace-nowrap">
+                    <span className={(totalCumplTon ?? 0) >= 100 ? 'text-[#10B981]' : 'text-[#F59E0B]'}>
+                      {formatPercent(totalCumplTon)}
+                    </span>
+                  </td>
+                  <td className="py-2 px-3" />
+                  <td className="py-2 px-3.5" />
+                </tr>
+              </tfoot>
+            </table>
+          </div>
+        )}
       </div>
     </div>
   );

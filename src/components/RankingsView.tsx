@@ -3,9 +3,28 @@ import { DimensionAggregation } from '../types/commercial';
 import {
   formatGuaranies,
   formatTons,
-  formatPercent
+  formatPercent,
+  formatInteger
 } from '../services/dataNormalizer';
-import { Trophy, Medal, Award, TrendingUp, Users, Package, Truck, ArrowUpRight } from 'lucide-react';
+import { ParetoChart } from './analytics/ParetoChart';
+import {
+  CHART_TOOLTIP_STYLE,
+  CHART_TOOLTIP_LABEL_STYLE,
+  CHART_GRID_STROKE,
+  AnalyticsEmptyState
+} from './analytics/AnalyticsEmptyState';
+import {
+  BarChart,
+  Bar,
+  XAxis,
+  YAxis,
+  CartesianGrid,
+  Tooltip,
+  ResponsiveContainer,
+  ReferenceLine,
+  Cell
+} from 'recharts';
+import { ArrowRight } from 'lucide-react';
 
 interface RankingsViewProps {
   vendorAggs: DimensionAggregation[];
@@ -14,6 +33,8 @@ interface RankingsViewProps {
   supervisorAggs: DimensionAggregation[];
   onSelectVendor?: (v: string) => void;
   onSelectRoute?: (r: string) => void;
+  onSelectProduct?: (p: string) => void;
+  onResetFilters?: () => void;
 }
 
 export const RankingsView: React.FC<RankingsViewProps> = ({
@@ -22,7 +43,9 @@ export const RankingsView: React.FC<RankingsViewProps> = ({
   productAggs,
   supervisorAggs,
   onSelectVendor,
-  onSelectRoute
+  onSelectRoute,
+  onSelectProduct,
+  onResetFilters
 }) => {
   const [metricTab, setMetricTab] = useState<'facturacion' | 'toneladas' | 'cobertura'>('facturacion');
 
@@ -32,246 +55,478 @@ export const RankingsView: React.FC<RankingsViewProps> = ({
     return (b.cumplimientoCob || 0) - (a.cumplimientoCob || 0);
   });
 
-  const sortedRoutes = [...routeAggs].sort((a, b) => (b.cumplimientoCob || 0) - (a.cumplimientoCob || 0));
-  const sortedSupervisors = [...supervisorAggs].sort((a, b) => (b.cumplimientoFact || 0) - (a.cumplimientoFact || 0));
+  const sortedSupervisors = [...supervisorAggs].sort(
+    (a, b) => (b.cumplimientoFact || 0) - (a.cumplimientoFact || 0)
+  );
 
-  const maxVendorVal = sortedVendors[0]
-    ? metricTab === 'facturacion'
-      ? sortedVendors[0].realFact
-      : metricTab === 'toneladas'
-      ? sortedVendors[0].realTon
-      : sortedVendors[0].cumplimientoCob || 100
-    : 1;
+  const sortedRoutes = [...routeAggs]
+    .filter(r => r.coberturaObj > 0)
+    .sort((a, b) => (b.cumplimientoCob || 0) - (a.cumplimientoCob || 0));
 
-  const getRankBadge = (index: number) => {
-    if (index === 0) {
-      return (
-        <span className="flex h-5 w-5 rounded-full items-center justify-center font-mono font-bold text-[11px] bg-[#F59E0B] text-slate-950 shadow-xs">
-          1
-        </span>
-      );
-    }
-    if (index === 1) {
-      return (
-        <span className="flex h-5 w-5 rounded-full items-center justify-center font-mono font-bold text-[11px] bg-[#94A3B8] text-slate-950 shadow-xs">
-          2
-        </span>
-      );
-    }
-    if (index === 2) {
-      return (
-        <span className="flex h-5 w-5 rounded-full items-center justify-center font-mono font-bold text-[11px] bg-[#D97706] text-slate-950 shadow-xs">
-          3
-        </span>
-      );
-    }
-    return (
-      <span className="flex h-5 w-5 rounded-full items-center justify-center font-mono text-[11px] text-[#6B7280] bg-[#111827] border border-[#374151]">
-        {index + 1}
-      </span>
-    );
-  };
+  // Top 12 vendors for horizontal bar chart
+  const vendorChartData = sortedVendors.slice(0, 12).map(v => {
+    const value =
+      metricTab === 'facturacion'
+        ? Math.round(v.realFact / 1_000_000)
+        : metricTab === 'toneladas'
+        ? Math.round(v.realTon * 100) / 100
+        : Math.round((v.cumplimientoCob || 0) * 10) / 10;
+
+    return {
+      name: v.nombre,
+      shortName: v.nombre.length > 18 ? `${v.nombre.slice(0, 17)}…` : v.nombre,
+      value,
+      realFact: v.realFact,
+      realTon: v.realTon,
+      cumplimientoFact: v.cumplimientoFact,
+      cumplimientoCob: v.cumplimientoCob,
+      subtexto: v.subtexto
+    };
+  });
+
+  const vendorReferenceValue =
+    metricTab === 'cobertura'
+      ? 100
+      : vendorChartData.length > 0
+      ? Math.round((vendorChartData.reduce((acc, v) => acc + v.value, 0) / vendorChartData.length) * 10) / 10
+      : 0;
+
+  // Supervisor horizontal bar chart data (% cumplimiento)
+  const supChartData = sortedSupervisors.map(s => ({
+    name: s.nombre,
+    shortName: s.nombre.length > 18 ? `${s.nombre.slice(0, 17)}…` : s.nombre,
+    cumplimiento: Math.round((s.cumplimientoFact || 0) * 10) / 10,
+    realFact: s.realFact,
+    objetivoFact: s.objetivoFact,
+    deltaFact: s.deltaFact
+  }));
+
+  // Totals for vendor ranking table
+  const totalVendorReal = sortedVendors.reduce((acc, v) => acc + v.realFact, 0);
+  const totalVendorMeta = sortedVendors.reduce((acc, v) => acc + v.objetivoFact, 0);
+  const totalVendorTon = sortedVendors.reduce((acc, v) => acc + v.realTon, 0);
+  const totalVendorCumpl = totalVendorMeta > 0 ? (totalVendorReal / totalVendorMeta) * 100 : null;
 
   return (
-    <div className="space-y-6 text-xs">
-      {/* Header with Switcher */}
-      <div className="rounded-lg border border-[#374151] bg-[#1F2937] p-5 shadow-xs">
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 border-b border-[#374151] pb-4">
-          <div>
-            <div className="flex items-center gap-2 text-xs font-medium text-[#9CA3AF]">
-              <span>Desempeño y Efectividad</span>
-              <span>/</span>
-              <span className="text-[#3B82F6] font-semibold">Líderes Comerciales</span>
-            </div>
-            <h2 className="mt-1 text-base font-bold text-[#F9FAFB]">
-              Rankings de Rendimiento & Cobertura Efectiva
-            </h2>
-          </div>
+    <div className="space-y-3.5 text-xs">
+      {/* Compact Header Strip with Metric Switcher */}
+      <div className="flex flex-wrap items-center justify-between gap-2 rounded-[8px] border border-[#1E293B] bg-[#111622] px-4 py-2.5">
+        <div>
+          <h2 className="text-xs font-semibold tracking-tight text-[#F1F5F9]">
+            Rankings de Desempeño & Concentración Pareto (80/20)
+          </h2>
+          <p className="text-[11px] text-[#64748B]">
+            Comparativa ordenada descendentemente con líneas de referencia de promedio y meta
+          </p>
+        </div>
 
-          <div className="flex items-center gap-1 p-1 bg-[#111827] border border-[#374151] rounded-md">
+        <div className="inline-flex items-center rounded-[6px] border border-[#1E293B] bg-[#0B0F17] p-0.5 text-[11px]">
+          {(['facturacion', 'toneladas', 'cobertura'] as const).map(tab => (
             <button
-              onClick={() => setMetricTab('facturacion')}
-              className={`px-3 py-1.5 rounded-sm text-xs font-medium transition-colors ${
-                metricTab === 'facturacion'
-                  ? 'bg-[#3B82F6] text-white shadow-xs'
-                  : 'text-[#9CA3AF] hover:text-[#F9FAFB]'
+              key={tab}
+              type="button"
+              onClick={() => setMetricTab(tab)}
+              className={`rounded-[4px] px-2.5 py-1 font-medium transition-colors cursor-pointer ${
+                metricTab === tab
+                  ? 'bg-[#3B82F6] text-white'
+                  : 'text-[#94A3B8] hover:text-[#F1F5F9]'
               }`}
             >
-              Facturación
+              {tab === 'facturacion' ? 'Facturación' : tab === 'toneladas' ? 'Volumen (Ton)' : 'Cobertura'}
             </button>
-            <button
-              onClick={() => setMetricTab('toneladas')}
-              className={`px-3 py-1.5 rounded-sm text-xs font-medium transition-colors ${
-                metricTab === 'toneladas'
-                  ? 'bg-[#3B82F6] text-white shadow-xs'
-                  : 'text-[#9CA3AF] hover:text-[#F9FAFB]'
-              }`}
-            >
-              Toneladas
-            </button>
-            <button
-              onClick={() => setMetricTab('cobertura')}
-              className={`px-3 py-1.5 rounded-sm text-xs font-medium transition-colors ${
-                metricTab === 'cobertura'
-                  ? 'bg-[#3B82F6] text-white shadow-xs'
-                  : 'text-[#9CA3AF] hover:text-[#F9FAFB]'
-              }`}
-            >
-              Cobertura
-            </button>
-          </div>
+          ))}
         </div>
       </div>
 
-      {/* Main Grid */}
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-        {/* LEADERBOARD 1: VENDEDORES */}
-        <div className="rounded-lg border border-[#374151] bg-[#1F2937] p-5 shadow-xs">
-          <div className="flex items-center justify-between border-b border-[#374151] pb-3 mb-4">
-            <div className="flex items-center gap-2">
-              <Users className="h-4 w-4 text-[#3B82F6]" />
-              <h3 className="text-xs font-bold uppercase tracking-wider text-[#F9FAFB]">
-                Ranking de Vendedores ({metricTab.toUpperCase()})
+      {/* ROW 1: TOP VENDEDORES HORIZONTAL BAR + PARETO 80/20 */}
+      <div className="grid grid-cols-1 gap-3.5 lg:grid-cols-12">
+        {/* Top 12 Vendedores Horizontal Bar Chart (6 cols) */}
+        <div className="lg:col-span-6 flex flex-col rounded-[8px] border border-[#1E293B] bg-[#111622] p-4">
+          <div className="flex items-center justify-between border-b border-[#1E293B] pb-2.5 mb-3">
+            <div>
+              <h3 className="text-xs font-semibold tracking-tight text-[#F1F5F9]">
+                Top 12 Vendedores · {metricTab === 'facturacion' ? 'Facturación' : metricTab === 'toneladas' ? 'Volumen' : 'Cobertura'}
               </h3>
+              <p className="text-[11px] text-[#64748B]">
+                Línea punteada: {metricTab === 'cobertura' ? 'Meta 100%' : 'Promedio Top 12'}
+              </p>
             </div>
-            <span className="text-xs text-[#9CA3AF]">{sortedVendors.length} vendedores</span>
+            <span className="text-[11px] text-[#64748B] tabular-nums">
+              {formatInteger(sortedVendors.length)} vendedores
+            </span>
           </div>
 
-          <div className="space-y-2.5 max-h-[520px] overflow-y-auto pr-1">
-            {sortedVendors.slice(0, 16).map((vendor, idx) => {
-              const currentVal =
-                metricTab === 'facturacion'
-                  ? vendor.realFact
-                  : metricTab === 'toneladas'
-                  ? vendor.realTon
-                  : vendor.cumplimientoCob || 0;
-
-              const pct = maxVendorVal > 0 ? (currentVal / maxVendorVal) * 100 : 0;
-
-              return (
-                <div
-                  key={vendor.clave}
-                  onClick={() => onSelectVendor?.(vendor.nombre)}
-                  className="rounded-md border border-[#374151] bg-[#111827] p-3 hover:bg-[#243042] cursor-pointer transition-colors"
+          {vendorChartData.length === 0 ? (
+            <AnalyticsEmptyState compact onResetFilters={onResetFilters} />
+          ) : (
+            <div className="h-72 w-full flex-1">
+              <ResponsiveContainer width="100%" height="100%">
+                <BarChart
+                  data={vendorChartData}
+                  layout="vertical"
+                  margin={{ top: 6, right: 16, left: 4, bottom: 0 }}
                 >
-                  <div className="flex items-center justify-between gap-2 mb-1.5">
-                    <div className="flex items-center gap-2.5 min-w-0">
-                      {getRankBadge(idx)}
-                      <div className="truncate">
-                        <div className="text-xs font-semibold text-[#F9FAFB] truncate">
-                          {vendor.nombre}
-                        </div>
-                        <div className="text-[11px] text-[#9CA3AF] truncate">
-                          {vendor.subtexto}
-                        </div>
-                      </div>
-                    </div>
-
-                    <div className="text-right shrink-0">
-                      <div className="text-xs font-bold font-mono text-[#F9FAFB]">
-                        {metricTab === 'facturacion' && formatGuaranies(vendor.realFact)}
-                        {metricTab === 'toneladas' && formatTons(vendor.realTon, 2)}
-                        {metricTab === 'cobertura' && formatPercent(vendor.cumplimientoCob)}
-                      </div>
-                      <div className="text-[11px] font-mono text-[#14B8A6]">
-                        {formatPercent(vendor.cumplimientoFact)} de meta
-                      </div>
-                    </div>
-                  </div>
-
-                  <div className="h-1.5 w-full bg-[#1F2937] border border-[#374151] rounded-full overflow-hidden">
-                    <div
-                      className="h-full bg-[#14B8A6] rounded-full transition-all duration-300"
-                      style={{ width: `${Math.min(pct, 100)}%` }}
+                  <CartesianGrid stroke={CHART_GRID_STROKE} horizontal={false} />
+                  <XAxis
+                    type="number"
+                    axisLine={{ stroke: '#1E293B' }}
+                    tickLine={false}
+                    tick={{ fontSize: 11, fill: '#64748B' }}
+                    tickFormatter={v =>
+                      metricTab === 'facturacion'
+                        ? `₲${Number(v).toLocaleString('es-PY')}M`
+                        : metricTab === 'toneladas'
+                        ? `${Number(v).toLocaleString('es-PY')}T`
+                        : `${v}%`
+                    }
+                  />
+                  <YAxis
+                    type="category"
+                    dataKey="shortName"
+                    axisLine={false}
+                    tickLine={false}
+                    tick={{ fontSize: 11, fill: '#94A3B8' }}
+                    width={132}
+                  />
+                  {vendorReferenceValue > 0 && (
+                    <ReferenceLine
+                      x={vendorReferenceValue}
+                      stroke="#64748B"
+                      strokeDasharray="4 4"
+                      label={{
+                        value: metricTab === 'cobertura' ? 'Meta 100%' : 'Prom.',
+                        fill: '#94A3B8',
+                        fontSize: 10,
+                        position: 'top'
+                      }}
                     />
-                  </div>
-                </div>
-              );
-            })}
-          </div>
+                  )}
+                  <Tooltip
+                    cursor={{ fill: 'rgba(255,255,255,0.03)' }}
+                    formatter={(_val: any, _name: any, item: any) => {
+                      const v = item.payload;
+                      return [
+                        <div key="v" className="space-y-1 text-xs tabular-nums">
+                          <div className="font-semibold text-[#F1F5F9]">{v.name}</div>
+                          <div className="text-[#94A3B8]">
+                            Facturación: <span className="text-[#F1F5F9]">{formatGuaranies(v.realFact)}</span>
+                          </div>
+                          <div className="text-[#94A3B8]">
+                            Volumen: <span className="text-[#F1F5F9]">{formatTons(v.realTon, 2)}</span>
+                          </div>
+                          <div className="text-[#94A3B8]">
+                            Cumpl. Meta:{' '}
+                            <span className={(v.cumplimientoFact ?? 0) >= 100 ? 'text-[#10B981]' : 'text-[#F59E0B]'}>
+                              {formatPercent(v.cumplimientoFact)}
+                            </span>
+                          </div>
+                        </div>,
+                        ''
+                      ];
+                    }}
+                    labelFormatter={() => ''}
+                    contentStyle={CHART_TOOLTIP_STYLE}
+                  />
+                  <Bar
+                    dataKey="value"
+                    barSize={14}
+                    radius={[0, 3, 3, 0]}
+                    onClick={(entry: any) => {
+                      if (entry?.name) onSelectVendor?.(entry.name);
+                    }}
+                    cursor="pointer"
+                  >
+                    {vendorChartData.map((entry, idx) => (
+                      <Cell
+                        key={idx}
+                        fill={
+                          metricTab === 'cobertura'
+                            ? (entry.cumplimientoCob ?? 0) >= 90
+                              ? '#10B981'
+                              : '#F59E0B'
+                            : '#3B82F6'
+                        }
+                        fillOpacity={idx < 3 ? 0.95 : 0.72}
+                      />
+                    ))}
+                  </Bar>
+                </BarChart>
+              </ResponsiveContainer>
+            </div>
+          )}
         </div>
 
-        {/* LEADERBOARD 2: SUPERVISORES Y RUTAS */}
-        <div className="space-y-6">
-          {/* Supervisores */}
-          <div className="rounded-lg border border-[#374151] bg-[#1F2937] p-5 shadow-xs">
-            <div className="flex items-center justify-between border-b border-[#374151] pb-3 mb-4">
-              <div className="flex items-center gap-2">
-                <Award className="h-4 w-4 text-[#3B82F6]" />
-                <h3 className="text-xs font-bold uppercase tracking-wider text-[#F9FAFB]">
-                  Cumplimiento por Supervisor
-                </h3>
-              </div>
-            </div>
+        {/* Pareto 80/20 Products (6 cols) */}
+        <div className="lg:col-span-6">
+          <ParetoChart
+            products={productAggs}
+            title="Concentración Pareto por Línea (80/20)"
+            onSelectProduct={onSelectProduct}
+            onResetFilters={onResetFilters}
+          />
+        </div>
+      </div>
 
-            <div className="space-y-3">
-              {sortedSupervisors.map((sup, idx) => (
-                <div key={sup.clave} className="space-y-1">
-                  <div className="flex items-center justify-between text-xs">
-                    <div className="flex items-center gap-2 truncate">
-                      <span className="text-[10px] text-[#6B7280] font-mono">{idx + 1}.</span>
-                      <span className="font-semibold text-[#F9FAFB] truncate">{sup.nombre}</span>
-                      <span className="text-[11px] text-[#9CA3AF]">({sup.subtexto})</span>
-                    </div>
-                    <span className="font-bold font-mono text-[#14B8A6]">
-                      {formatPercent(sup.cumplimientoFact)}
+      {/* ROW 2: SUPERVISORES HORIZONTAL BAR + TOP RUTAS COBERTURA */}
+      <div className="grid grid-cols-1 gap-3.5 lg:grid-cols-12">
+        {/* Supervisors Horizontal Bar Chart (7 cols) */}
+        <div className="lg:col-span-7 rounded-[8px] border border-[#1E293B] bg-[#111622] p-4">
+          <div className="flex items-center justify-between border-b border-[#1E293B] pb-2.5 mb-3">
+            <div>
+              <h3 className="text-xs font-semibold tracking-tight text-[#F1F5F9]">
+                Cumplimiento por Supervisor (%)
+              </h3>
+              <p className="text-[11px] text-[#64748B]">
+                Referencia vertical en 100% de meta presupuestaria
+              </p>
+            </div>
+            <span className="text-[11px] text-[#64748B] tabular-nums">
+              {formatInteger(sortedSupervisors.length)} supervisores
+            </span>
+          </div>
+
+          {supChartData.length === 0 ? (
+            <AnalyticsEmptyState compact onResetFilters={onResetFilters} />
+          ) : (
+            <div className="h-56 w-full">
+              <ResponsiveContainer width="100%" height="100%">
+                <BarChart
+                  data={supChartData}
+                  layout="vertical"
+                  margin={{ top: 6, right: 20, left: 4, bottom: 0 }}
+                >
+                  <CartesianGrid stroke={CHART_GRID_STROKE} horizontal={false} />
+                  <XAxis
+                    type="number"
+                    domain={[0, (max: number) => Math.max(115, Math.ceil(max / 10) * 10)]}
+                    axisLine={{ stroke: '#1E293B' }}
+                    tickLine={false}
+                    tick={{ fontSize: 11, fill: '#64748B' }}
+                    tickFormatter={v => `${v}%`}
+                  />
+                  <YAxis
+                    type="category"
+                    dataKey="shortName"
+                    axisLine={false}
+                    tickLine={false}
+                    tick={{ fontSize: 11, fill: '#94A3B8' }}
+                    width={136}
+                  />
+                  <ReferenceLine
+                    x={100}
+                    stroke="#64748B"
+                    strokeDasharray="4 4"
+                    label={{ value: 'Meta 100%', fill: '#94A3B8', fontSize: 10, position: 'top' }}
+                  />
+                  <Tooltip
+                    cursor={{ fill: 'rgba(255,255,255,0.03)' }}
+                    formatter={(_val: any, _name: any, item: any) => {
+                      const s = item.payload;
+                      return [
+                        <div key="s" className="space-y-1 text-xs tabular-nums">
+                          <div className="font-semibold text-[#F1F5F9]">{s.name}</div>
+                          <div className="text-[#94A3B8]">
+                            Cumplimiento: <span className="text-[#F1F5F9] font-medium">{formatPercent(s.cumplimiento, 1)}</span>
+                          </div>
+                          <div className="text-[#94A3B8]">
+                            Real: {formatGuaranies(s.realFact, true)} · Meta: {formatGuaranies(s.objetivoFact, true)}
+                          </div>
+                        </div>,
+                        ''
+                      ];
+                    }}
+                    labelFormatter={() => ''}
+                    contentStyle={CHART_TOOLTIP_STYLE}
+                    labelStyle={CHART_TOOLTIP_LABEL_STYLE}
+                  />
+                  <Bar dataKey="cumplimiento" barSize={15} radius={[0, 3, 3, 0]}>
+                    {supChartData.map((entry, idx) => (
+                      <Cell
+                        key={idx}
+                        fill={
+                          entry.cumplimiento >= 100
+                            ? '#10B981'
+                            : entry.cumplimiento >= 90
+                            ? '#3B82F6'
+                            : entry.cumplimiento >= 80
+                            ? '#F59E0B'
+                            : '#EF4444'
+                        }
+                        fillOpacity={0.85}
+                      />
+                    ))}
+                  </Bar>
+                </BarChart>
+              </ResponsiveContainer>
+            </div>
+          )}
+        </div>
+
+        {/* Top Routes Penetration Compact Table (5 cols) */}
+        <div className="lg:col-span-5 rounded-[8px] border border-[#1E293B] bg-[#111622] overflow-hidden flex flex-col">
+          <div className="flex items-center justify-between border-b border-[#1E293B] px-4 py-3">
+            <div>
+              <h3 className="text-xs font-semibold tracking-tight text-[#F1F5F9]">
+                Líderes de Cobertura por Ruta
+              </h3>
+              <p className="text-[11px] text-[#64748B]">Top rutas por clientes efectivos</p>
+            </div>
+          </div>
+
+          {sortedRoutes.length === 0 ? (
+            <AnalyticsEmptyState compact onResetFilters={onResetFilters} />
+          ) : (
+            <div className="overflow-auto flex-1 max-h-[248px]">
+              <table className="w-full text-left text-[13px] border-collapse">
+                <thead className="sticky top-0 z-10 bg-[#111622] shadow-[inset_0_-1px_0_#1E293B]">
+                  <tr className="text-[11px] font-medium uppercase tracking-[0.05em] text-[#94A3B8]">
+                    <th className="py-2 px-3.5">Ruta</th>
+                    <th className="py-2 px-3 text-right">Clientes</th>
+                    <th className="py-2 px-3.5 text-right">Cobertura</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-[#1E293B]">
+                  {sortedRoutes.slice(0, 8).map(r => (
+                    <tr
+                      key={r.clave}
+                      onClick={() => onSelectRoute?.(r.clave)}
+                      className="h-9 hover:bg-[#182030] cursor-pointer transition-colors"
+                    >
+                      <td className="py-1.5 px-3.5 max-w-[160px]">
+                        <div className="font-medium text-[#F1F5F9] truncate">{r.clave}</div>
+                        <div className="text-[11px] text-[#64748B] truncate" title={r.subtexto || ''}>
+                          {r.subtexto}
+                        </div>
+                      </td>
+                      <td className="py-1.5 px-3 text-right text-[#94A3B8] tabular-nums whitespace-nowrap">
+                        {formatInteger(r.clientesReal)} / {formatInteger(r.coberturaObj)}
+                      </td>
+                      <td className="py-1.5 px-3.5 text-right font-medium text-[#10B981] tabular-nums whitespace-nowrap">
+                        {formatPercent(r.cumplimientoCob)}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </div>
+      </div>
+
+      {/* ROW 3: FULL HIGH-DENSITY VENDOR LEADERBOARD TABLE */}
+      <div className="rounded-[8px] border border-[#1E293B] bg-[#111622] overflow-hidden">
+        <div className="flex items-center justify-between border-b border-[#1E293B] px-4 py-3">
+          <h3 className="text-xs font-semibold tracking-tight text-[#F1F5F9]">
+            Tabla Consolidada de Vendedores ({formatInteger(sortedVendors.length)})
+          </h3>
+        </div>
+
+        {sortedVendors.length === 0 ? (
+          <AnalyticsEmptyState onResetFilters={onResetFilters} />
+        ) : (
+          <div className="max-h-[400px] overflow-auto">
+            <table className="w-full text-left text-[13px] border-collapse">
+              <thead className="sticky top-0 z-20 bg-[#111622] shadow-[inset_0_-1px_0_#1E293B]">
+                <tr className="text-[11px] font-medium uppercase tracking-[0.05em] text-[#94A3B8]">
+                  <th className="sticky left-0 z-30 bg-[#111622] py-2.5 px-3.5 min-w-[200px]">Vendedor</th>
+                  <th className="py-2.5 px-3 text-right whitespace-nowrap">Facturación Real</th>
+                  <th className="py-2.5 px-3 text-right whitespace-nowrap">Meta (PYG)</th>
+                  <th className="py-2.5 px-3 text-right whitespace-nowrap min-w-[140px]">Cumplimiento</th>
+                  <th className="py-2.5 px-3 text-right whitespace-nowrap">Volumen (Ton)</th>
+                  <th className="py-2.5 px-3 text-right whitespace-nowrap">Cobertura</th>
+                  <th className="py-2.5 px-3.5 text-right whitespace-nowrap">Acción</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-[#1E293B]">
+                {sortedVendors.map((v, idx) => {
+                  const cFact = v.cumplimientoFact ?? 0;
+                  const barColor =
+                    cFact >= 100 ? 'bg-[#10B981]' : cFact >= 90 ? 'bg-[#3B82F6]' : cFact >= 80 ? 'bg-[#F59E0B]' : 'bg-[#EF4444]';
+                  const pctColor =
+                    v.cumplimientoFact === null
+                      ? 'text-[#64748B]'
+                      : cFact >= 100
+                      ? 'text-[#10B981]'
+                      : cFact >= 90
+                      ? 'text-[#3B82F6]'
+                      : 'text-[#EF4444]';
+
+                  return (
+                    <tr key={v.clave} className="group h-9 hover:bg-[#182030] text-[#F1F5F9] transition-colors">
+                      <td className="sticky left-0 z-10 bg-[#111622] group-hover:bg-[#182030] py-2 px-3.5 max-w-[240px] transition-colors">
+                        <div className="flex items-center gap-2 min-w-0">
+                          <span className="w-5 shrink-0 text-[11px] text-[#64748B] tabular-nums">{idx + 1}.</span>
+                          <div className="min-w-0">
+                            <div className="truncate font-medium text-[#F1F5F9]" title={v.nombre}>
+                              {v.nombre}
+                            </div>
+                            {v.subtexto && (
+                              <div className="truncate text-[11px] text-[#64748B]" title={v.subtexto}>
+                                {v.subtexto}
+                              </div>
+                            )}
+                          </div>
+                        </div>
+                      </td>
+                      <td className="py-2 px-3 text-right font-medium tabular-nums whitespace-nowrap">
+                        {formatGuaranies(v.realFact)}
+                      </td>
+                      <td className="py-2 px-3 text-right text-[#94A3B8] tabular-nums whitespace-nowrap">
+                        {formatGuaranies(v.objetivoFact)}
+                      </td>
+                      <td className="py-2 px-3 text-right tabular-nums whitespace-nowrap">
+                        <div className="flex items-center justify-end gap-2">
+                          <div className="h-[5px] w-14 rounded-full bg-[#182030] overflow-hidden shrink-0">
+                            <div
+                              className={`h-full rounded-full ${barColor}`}
+                              style={{ width: `${Math.min(Math.max(cFact, 0), 100)}%` }}
+                            />
+                          </div>
+                          <span className={`font-medium w-12 text-right ${pctColor}`}>
+                            {formatPercent(v.cumplimientoFact)}
+                          </span>
+                        </div>
+                      </td>
+                      <td className="py-2 px-3 text-right text-[#94A3B8] tabular-nums whitespace-nowrap">
+                        {formatTons(v.realTon, 2)}
+                      </td>
+                      <td className="py-2 px-3 text-right text-[#94A3B8] tabular-nums whitespace-nowrap">
+                        {formatPercent(v.cumplimientoCob)}
+                      </td>
+                      <td className="py-2 px-3.5 text-right whitespace-nowrap">
+                        <button
+                          type="button"
+                          onClick={() => onSelectVendor?.(v.nombre)}
+                          className="inline-flex items-center gap-1 text-xs font-medium text-[#3B82F6] hover:text-[#60A5FA] cursor-pointer"
+                        >
+                          <span>Filtrar</span>
+                          <ArrowRight className="h-3 w-3" />
+                        </button>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+              <tfoot className="sticky bottom-0 z-20 bg-[#151C2C] shadow-[inset_0_1px_0_#334155]">
+                <tr className="h-10 text-xs font-semibold text-[#F1F5F9] tabular-nums">
+                  <td className="sticky left-0 z-30 bg-[#151C2C] py-2 px-3.5 text-[11px] uppercase tracking-[0.05em] text-[#94A3B8]">
+                    Total ({formatInteger(sortedVendors.length)})
+                  </td>
+                  <td className="py-2 px-3 text-right whitespace-nowrap">{formatGuaranies(totalVendorReal)}</td>
+                  <td className="py-2 px-3 text-right text-[#94A3B8] whitespace-nowrap">{formatGuaranies(totalVendorMeta)}</td>
+                  <td className="py-2 px-3 text-right whitespace-nowrap">
+                    <span className={(totalVendorCumpl ?? 0) >= 100 ? 'text-[#10B981]' : 'text-[#F59E0B]'}>
+                      {formatPercent(totalVendorCumpl)}
                     </span>
-                  </div>
-                  <div className="flex items-center justify-between text-[11px] font-mono text-[#9CA3AF]">
-                    <span>Real: {formatGuaranies(sup.realFact, true)}</span>
-                    <span>Meta: {formatGuaranies(sup.objetivoFact, true)}</span>
-                  </div>
-                  <div className="h-1.5 w-full bg-[#111827] border border-[#374151] rounded-full overflow-hidden">
-                    <div
-                      className={`h-full rounded-full ${
-                        (sup.cumplimientoFact || 0) >= 100 ? 'bg-[#14B8A6]' : 'bg-[#F59E0B]'
-                      }`}
-                      style={{ width: `${Math.min(sup.cumplimientoFact || 0, 100)}%` }}
-                    />
-                  </div>
-                </div>
-              ))}
-            </div>
+                  </td>
+                  <td className="py-2 px-3 text-right text-[#94A3B8] whitespace-nowrap">{formatTons(totalVendorTon, 2)}</td>
+                  <td className="py-2 px-3" />
+                  <td className="py-2 px-3.5" />
+                </tr>
+              </tfoot>
+            </table>
           </div>
-
-          {/* Rutas con Mejor Cobertura */}
-          <div className="rounded-lg border border-[#374151] bg-[#1F2937] p-5 shadow-xs">
-            <div className="flex items-center justify-between border-b border-[#374151] pb-3 mb-4">
-              <div className="flex items-center gap-2">
-                <Truck className="h-4 w-4 text-[#14B8A6]" />
-                <h3 className="text-xs font-bold uppercase tracking-wider text-[#F9FAFB]">
-                  Líderes de Penetración Efectiva (Rutas)
-                </h3>
-              </div>
-            </div>
-
-            <div className="space-y-2">
-              {sortedRoutes.slice(0, 5).map((r, idx) => (
-                <div
-                  key={r.clave}
-                  onClick={() => onSelectRoute?.(r.clave)}
-                  className="flex items-center justify-between text-xs p-3 rounded-md border border-[#374151] bg-[#111827] hover:bg-[#243042] cursor-pointer transition-colors"
-                >
-                  <div className="truncate">
-                    <div className="font-semibold text-[#F9FAFB] flex items-center gap-1.5">
-                      <Medal className="h-3.5 w-3.5 text-[#14B8A6]" />
-                      {r.clave}
-                    </div>
-                    <div className="text-[11px] text-[#9CA3AF] truncate">{r.subtexto}</div>
-                  </div>
-                  <div className="text-right">
-                    <div className="font-bold font-mono text-[#F9FAFB]">
-                      {r.clientesReal} / {r.coberturaObj} cli
-                    </div>
-                    <div className="text-[11px] font-mono text-[#14B8A6] font-semibold">
-                      {formatPercent(r.cumplimientoCob)}
-                    </div>
-                  </div>
-                </div>
-              ))}
-            </div>
-          </div>
-        </div>
+        )}
       </div>
     </div>
   );

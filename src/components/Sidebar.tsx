@@ -1,27 +1,22 @@
 import React from 'react';
 import {
   LayoutDashboard,
-  Layers,
   Award,
   CalendarDays,
   FileSpreadsheet,
   History,
   Database,
-  Shield,
-  Eye,
-  TrendingUp,
   X,
   Target,
   Users,
-  Sun,
-  Moon,
   Activity,
   BarChart2,
   LogOut,
-  UserCheck
+  UserCheck,
+  PanelLeftClose,
+  PanelLeftOpen
 } from 'lucide-react';
-import { UserProfile, UserRole } from '../types/commercial';
-import { AppTheme } from '../styles/theme';
+import { UserProfile } from '../types/commercial';
 
 export type ActiveTab =
   | 'overview'
@@ -35,16 +30,53 @@ export type ActiveTab =
   | 'audit'
   | 'supabase';
 
+export const TAB_TITLES: Record<ActiveTab, string> = {
+  overview: 'Overview',
+  sales: 'Sales Intelligence',
+  goals: 'Objetivos & Varianza',
+  coverage: 'Cobertura',
+  rankings: 'Rankings & Pareto',
+  history: 'Historial',
+  import: 'Data Management',
+  users: 'Usuarios y Roles',
+  audit: 'Auditoría',
+  supabase: 'Base de Datos / SQL'
+};
+
 interface SidebarProps {
   activeTab: ActiveTab;
   setActiveTab: (tab: ActiveTab) => void;
   currentUser: UserProfile;
   onLogout: () => void;
-  supabaseConnected: boolean;
   isOpenMobile: boolean;
   onCloseMobile: () => void;
-  theme: AppTheme;
-  onToggleTheme: () => void;
+  isCollapsed: boolean;
+  onToggleCollapse: () => void;
+}
+
+const ANALYTICS_ITEMS: { id: ActiveTab; label: string; icon: React.ComponentType<{ className?: string }> }[] = [
+  { id: 'overview', label: 'Overview', icon: LayoutDashboard },
+  { id: 'sales', label: 'Sales Intelligence', icon: BarChart2 },
+  { id: 'goals', label: 'Objetivos & Varianza', icon: Target },
+  { id: 'coverage', label: 'Cobertura', icon: Users },
+  { id: 'rankings', label: 'Rankings & Pareto', icon: Award },
+  { id: 'history', label: 'Historial', icon: CalendarDays }
+];
+
+const ADMIN_ITEMS: { id: ActiveTab; label: string; icon: React.ComponentType<{ className?: string }> }[] = [
+  { id: 'import', label: 'Data Management', icon: FileSpreadsheet },
+  { id: 'users', label: 'Usuarios y Roles', icon: UserCheck },
+  { id: 'audit', label: 'Auditoría', icon: History },
+  { id: 'supabase', label: 'Base de Datos / SQL', icon: Database }
+];
+
+function getUserInitials(name?: string, email?: string): string {
+  const source = (name || email || 'US').trim();
+  const parts = source.split(/[\s@._-]+/).filter(Boolean);
+  if (parts.length >= 2) {
+    return `${parts[0][0]}${parts[1][0]}`.toUpperCase();
+  }
+  return source.slice(0, 2).toUpperCase();
 }
 
 export const Sidebar: React.FC<SidebarProps> = ({
@@ -52,93 +84,47 @@ export const Sidebar: React.FC<SidebarProps> = ({
   setActiveTab,
   currentUser,
   onLogout,
-  supabaseConnected,
   isOpenMobile,
   onCloseMobile,
-  theme,
-  onToggleTheme
+  isCollapsed,
+  onToggleCollapse
 }) => {
-  const userRole = currentUser.role;
-  const allNavItems = [
-    {
-      id: 'overview' as ActiveTab,
-      label: 'Overview',
-      sub: 'Performance Studio',
-      icon: LayoutDashboard,
-      badge: 'Principal',
-      adminOnly: false
-    },
-    {
-      id: 'sales' as ActiveTab,
-      label: 'Sales Intelligence',
-      sub: 'Volumen & Mix',
-      icon: BarChart2,
-      adminOnly: false
-    },
-    {
-      id: 'goals' as ActiveTab,
-      label: 'Objetivos & Varianza',
-      sub: 'Metas dimensionales',
-      icon: Target,
-      adminOnly: false
-    },
-    {
-      id: 'coverage' as ActiveTab,
-      label: 'Cobertura',
-      sub: 'Clientes & Rutas',
-      icon: Users,
-      adminOnly: false
-    },
-    {
-      id: 'rankings' as ActiveTab,
-      label: 'Rankings & Pareto',
-      sub: 'Concentración 80/20',
-      icon: Award,
-      adminOnly: false
-    },
-    {
-      id: 'history' as ActiveTab,
-      label: 'Historial',
-      sub: 'Series & MoM/YoY',
-      icon: CalendarDays,
-      adminOnly: false
-    },
-    {
-      id: 'import' as ActiveTab,
-      label: 'Data Management',
-      sub: 'Excel & Reemplazos',
-      icon: FileSpreadsheet,
-      badge: 'Admin',
-      adminOnly: true
-    },
-    {
-      id: 'users' as ActiveTab,
-      label: 'Gestión Usuarios',
-      sub: 'Roles & Permisos',
-      icon: UserCheck,
-      badge: 'Admin',
-      adminOnly: true
-    },
-    {
-      id: 'audit' as ActiveTab,
-      label: 'Auditoría',
-      sub: 'Trazabilidad de lotes',
-      icon: History,
-      badge: 'Admin',
-      adminOnly: true
-    },
-    {
-      id: 'supabase' as ActiveTab,
-      label: 'Supabase & SQL',
-      sub: 'PostgreSQL & RLS',
-      icon: Database,
-      badge: 'Admin',
-      adminOnly: true
-    }
-  ];
+  const isAdmin = currentUser.role === 'admin';
+  const initials = getUserInitials(currentUser.full_name, currentUser.email);
+  const displayName = currentUser.full_name || currentUser.email.split('@')[0];
 
-  // Restrict items: commercial team ONLY sees visualization tabs
-  const navItems = allNavItems.filter(item => !item.adminOnly || userRole === 'admin');
+  const renderNavItem = (item: { id: ActiveTab; label: string; icon: React.ComponentType<{ className?: string }> }) => {
+    const Icon = item.icon;
+    const isActive = activeTab === item.id;
+
+    return (
+      <button
+        key={item.id}
+        onClick={() => {
+          setActiveTab(item.id);
+          onCloseMobile();
+        }}
+        title={isCollapsed ? item.label : undefined}
+        className={`group relative flex h-8 w-full items-center rounded-[6px] text-[13px] transition-colors cursor-pointer ${
+          isCollapsed ? 'justify-center px-0' : 'gap-2.5 px-2.5'
+        } ${
+          isActive
+            ? 'bg-[#182030] text-[#F1F5F9] font-medium'
+            : 'text-[#94A3B8] hover:bg-[#182030]/60 hover:text-[#F1F5F9] font-normal'
+        }`}
+      >
+        {isActive && (
+          <span className="absolute left-0 top-1.5 bottom-1.5 w-[2px] rounded-r bg-[#3B82F6]" />
+        )}
+        <Icon
+          className={`h-4 w-4 shrink-0 transition-colors ${
+            isActive ? 'text-[#3B82F6]' : 'text-[#64748B] group-hover:text-[#94A3B8]'
+          }`}
+        />
+        {!isCollapsed && <span className="truncate">{item.label}</span>}
+      </button>
+    );
+  };
 
   return (
     <>
@@ -151,148 +137,118 @@ export const Sidebar: React.FC<SidebarProps> = ({
       )}
 
       <aside
-        className={`fixed top-0 bottom-0 left-0 z-50 flex w-64 flex-col border-r border-[#374151] bg-[#111827] text-[#F9FAFB] transition-transform duration-200 lg:static lg:translate-x-0 ${
+        className={`fixed top-0 bottom-0 left-0 z-50 flex flex-col border-r border-[#1E293B] bg-[#111622] text-[#F1F5F9] transition-[width,transform] duration-200 lg:static lg:translate-x-0 ${
           isOpenMobile ? 'translate-x-0' : '-translate-x-full'
-        }`}
+        } ${isCollapsed ? 'w-[220px] lg:w-16' : 'w-[220px]'}`}
       >
-        {/* Brand Header */}
-        <div className="flex h-16 items-center justify-between border-b border-[#374151] px-4 bg-[#111827]">
-          <div className="flex items-center gap-3">
-            <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-gradient-to-br from-[#3B82F6] to-[#1D4ED8] text-white shadow-xs">
-              <Activity className="h-5 w-5" />
+        {/* Top Brand & Collapse Row (48px aligned with Topbar) */}
+        <div
+          className={`flex h-12 shrink-0 items-center border-b border-[#1E293B] ${
+            isCollapsed ? 'justify-between px-3 lg:justify-center lg:px-2' : 'justify-between px-3'
+          }`}
+        >
+          <div className={`flex items-center gap-2.5 min-w-0 ${isCollapsed ? 'lg:hidden' : ''}`}>
+            <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-[6px] bg-[#3B82F6]/15 border border-[#3B82F6]/30 text-[#3B82F6]">
+              <Activity className="h-4 w-4" />
             </div>
-            <div>
-              <div className="text-sm font-bold tracking-tight text-[#F9FAFB]">
-                Analytics Studio
-              </div>
-              <div className="text-[11px] text-[#9CA3AF] font-medium">
-                Commercial Intelligence
-              </div>
-            </div>
+            <span className="truncate text-[13px] font-semibold tracking-tight text-[#F1F5F9]">
+              Analytics Studio
+            </span>
           </div>
+
+          {/* Desktop Collapse / Expand Toggle */}
+          <button
+            onClick={onToggleCollapse}
+            className="hidden lg:inline-flex h-7 w-7 items-center justify-center rounded-[6px] text-[#64748B] hover:bg-[#182030] hover:text-[#F1F5F9] transition-colors cursor-pointer"
+            title={isCollapsed ? 'Expandir barra lateral' : 'Colapsar barra lateral'}
+          >
+            {isCollapsed ? (
+              <PanelLeftOpen className="h-4 w-4" />
+            ) : (
+              <PanelLeftClose className="h-4 w-4" />
+            )}
+          </button>
+
+          {/* Mobile Close Button */}
           <button
             onClick={onCloseMobile}
-            className="p-1 text-[#9CA3AF] hover:text-[#F9FAFB] lg:hidden"
+            className="inline-flex lg:hidden h-7 w-7 items-center justify-center rounded-[6px] text-[#94A3B8] hover:bg-[#182030] hover:text-[#F1F5F9] transition-colors"
+            aria-label="Cerrar menú"
           >
-            <X className="h-5 w-5" />
+            <X className="h-4 w-4" />
           </button>
         </div>
 
-        {/* Navigation items */}
-        <div className="flex-1 overflow-y-auto px-3 py-4">
-          <div className="px-2 pb-2.5 text-[11px] font-semibold tracking-wider text-[#6B7280] uppercase">
-            Módulos Analíticos
+        {/* Navigation Groups */}
+        <div className="flex-1 overflow-y-auto px-2 py-3 space-y-4">
+          {/* ANALÍTICA */}
+          <div>
+            {!isCollapsed && (
+              <div className="px-2.5 pb-1.5 text-[10px] font-semibold uppercase tracking-[0.08em] text-[#64748B]">
+                Analítica
+              </div>
+            )}
+            <nav className="space-y-0.5">{ANALYTICS_ITEMS.map(renderNavItem)}</nav>
           </div>
-          <nav className="space-y-1">
-            {navItems.map(item => {
-              const Icon = item.icon;
-              const isActive = activeTab === item.id;
-              return (
-                <button
-                  key={item.id}
-                  onClick={() => {
-                    setActiveTab(item.id);
-                    onCloseMobile();
-                  }}
-                  className={`group flex w-full items-center justify-between rounded-md px-3 py-2 text-left text-xs font-medium transition-colors ${
-                    isActive
-                      ? 'border-l-3 border-[#3B82F6] bg-[#3B82F6]/10 text-[#3B82F6] font-semibold'
-                      : 'border-l-3 border-transparent text-[#9CA3AF] hover:bg-[#1F2937] hover:text-[#F9FAFB]'
-                  }`}
-                >
-                  <div className="flex items-center gap-2.5 min-w-0">
-                    <Icon
-                      className={`h-4 w-4 shrink-0 ${
-                        isActive ? 'text-[#3B82F6]' : 'text-[#6B7280] group-hover:text-[#9CA3AF]'
-                      }`}
-                    />
-                    <div className="truncate">
-                      <div className="truncate leading-tight">{item.label}</div>
-                      <div className="truncate text-[11px] text-[#6B7280] font-normal">
-                        {item.sub}
-                      </div>
-                    </div>
-                  </div>
-                  {item.badge && (
-                    <span
-                      className={`text-[10px] px-1.5 py-0.5 rounded font-mono uppercase tracking-wider ${
-                        isActive
-                          ? 'border border-[#3B82F6]/30 bg-[#3B82F6]/20 text-[#3B82F6]'
-                          : 'border border-[#374151] bg-[#1F2937] text-[#9CA3AF]'
-                      }`}
-                    >
-                      {item.badge}
-                    </span>
-                  )}
-                </button>
-              );
-            })}
-          </nav>
 
-          {/* Quick Engine Status */}
-          <div className="mt-8 rounded-lg border border-[#374151] bg-[#1F2937] p-3 text-xs">
-            <div className="flex items-center justify-between text-[#9CA3AF]">
-              <span className="text-[11px] font-semibold uppercase tracking-wider text-[#6B7280]">Persistencia</span>
-              <span className="flex items-center gap-1.5 font-medium text-[#14B8A6]">
-                <span className="h-2 w-2 rounded-full bg-[#14B8A6] animate-pulse" />
-                {supabaseConnected ? 'Supabase Sync' : 'Indexed Local'}
-              </span>
+          {/* ADMINISTRACIÓN (Admin only) */}
+          {isAdmin && (
+            <div>
+              {isCollapsed ? (
+                <div className="mx-2 my-2 border-t border-[#1E293B]" />
+              ) : (
+                <div className="px-2.5 pb-1.5 text-[10px] font-semibold uppercase tracking-[0.08em] text-[#64748B]">
+                  Administración
+                </div>
+              )}
+              <nav className="space-y-0.5">{ADMIN_ITEMS.map(renderNavItem)}</nav>
             </div>
-            <p className="mt-1.5 text-[11px] text-[#9CA3AF] leading-relaxed">
-              {supabaseConnected
-                ? 'Conectado a Supabase PostgreSQL con RLS en producción.'
-                : 'Almacenamiento persistente local activo. Esquema SQL listo para vincular.'}
-            </p>
-          </div>
+          )}
         </div>
 
-        {/* Footer: User Role and Theme Switcher */}
-        <div className="border-t border-[#374151] p-3 bg-[#111827]">
-          <div className="rounded-lg border border-[#374151] bg-[#1F2937] p-2.5">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2.5 min-w-0">
-                <div
-                  className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-xs font-bold ${
-                    userRole === 'admin'
-                      ? 'border border-[#3B82F6]/40 bg-[#3B82F6]/10 text-[#3B82F6]'
-                      : 'border border-[#14B8A6]/40 bg-[#14B8A6]/10 text-[#14B8A6]'
-                  }`}
-                >
-                  {userRole === 'admin' ? <Shield className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
-                </div>
-                <div className="min-w-0 truncate">
-                  <div className="text-xs font-semibold text-[#F9FAFB] truncate">
-                    {currentUser.full_name || currentUser.email}
-                  </div>
-                  <div className={`text-[10px] font-medium uppercase tracking-wider ${
-                    userRole === 'admin' ? 'text-[#3B82F6]' : 'text-[#14B8A6]'
-                  }`}>
-                    {userRole === 'admin' ? 'Administrador' : 'Equipo Comercial'}
-                  </div>
-                </div>
-              </div>
-
-              {/* Theme Toggle Button */}
-              <button
-                onClick={onToggleTheme}
-                className="p-1.5 rounded-md border border-[#374151] text-[#9CA3AF] hover:text-[#F9FAFB] hover:bg-[#374151]/50 transition-colors"
-                title={`Cambiar a tema ${theme === 'dark' ? 'claro' : 'oscuro'}`}
+        {/* Compact 1-Row User Footer (Sole Logout Control) */}
+        <div className="shrink-0 border-t border-[#1E293B] p-2">
+          {isCollapsed ? (
+            <div className="hidden lg:flex flex-col items-center gap-1.5">
+              <div
+                title={`${displayName} · ${isAdmin ? 'Admin' : 'Comercial'}`}
+                className="flex h-7 w-7 items-center justify-center rounded-[6px] border border-[#1E293B] bg-[#182030] text-[11px] font-semibold text-[#F1F5F9]"
               >
-                {theme === 'dark' ? <Sun className="h-3.5 w-3.5" /> : <Moon className="h-3.5 w-3.5" />}
-              </button>
-            </div>
-
-            <div className="mt-2.5 pt-2 border-t border-[#374151] flex items-center justify-between text-[11px]">
-              <span className="text-[#6B7280] truncate max-w-[130px] font-mono">{currentUser.email}</span>
+                {initials}
+              </div>
               <button
                 onClick={onLogout}
-                className="inline-flex items-center gap-1 text-[#EF4444] hover:text-red-400 font-medium transition-colors"
                 title="Cerrar sesión"
+                className="flex h-7 w-7 items-center justify-center rounded-[6px] text-[#94A3B8] hover:bg-[#182030] hover:text-[#EF4444] transition-colors cursor-pointer"
               >
-                <LogOut className="h-3 w-3" />
-                <span>Salir</span>
+                <LogOut className="h-4 w-4" />
               </button>
             </div>
+          ) : null}
+
+          <div className={`${isCollapsed ? 'flex lg:hidden' : 'flex'} items-center justify-between gap-2 rounded-[6px] px-1.5 py-1`}>
+            <div className="flex items-center gap-2 min-w-0">
+              <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-[6px] border border-[#1E293B] bg-[#182030] text-[11px] font-semibold text-[#F1F5F9]">
+                {initials}
+              </div>
+              <div className="min-w-0">
+                <div className="truncate text-xs font-medium text-[#F1F5F9] leading-tight">
+                  {displayName}
+                </div>
+                <div className="truncate text-[10px] text-[#64748B] leading-tight">
+                  {isAdmin ? 'Administrador' : 'Comercial'}
+                </div>
+              </div>
+            </div>
+
+            <button
+              onClick={onLogout}
+              title="Cerrar sesión"
+              className="inline-flex h-7 shrink-0 items-center gap-1 rounded-[6px] px-1.5 text-xs text-[#94A3B8] hover:bg-[#182030] hover:text-[#EF4444] transition-colors cursor-pointer"
+            >
+              <LogOut className="h-3.5 w-3.5" />
+              <span className="text-[11px] font-medium">Salir</span>
+            </button>
           </div>
         </div>
       </aside>

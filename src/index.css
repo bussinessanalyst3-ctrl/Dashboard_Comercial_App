@@ -2,50 +2,103 @@
 
 @layer base {
   :root {
-    --bg-main: #111827;
-    --bg-surface: #1f2937;
-    --bg-elevated: #283548;
-    --bg-hover: #374151;
-    --border-subtle: #374151;
-    --border-strong: #4b5563;
-    --text-primary: #f9fafb;
-    --text-secondary: #9ca3af;
-    --text-muted: #6b7280;
-    --accent-teal: #14b8a6;
-    --accent-blue: #3b82f6;
-    --accent-amber: #f59e0b;
-    --accent-red: #ef4444;
+    /* Precision Dark — Core Surfaces */
+    --bg-canvas: #0B0F17;
+    --bg-main: #0B0F17;
+    --bg-surface: #111622;
+    --bg-control: #182030;
+    --bg-elevated: #182030;
+    --bg-hover: #1E293B;
+    --bg-table-total: #151C2C;
+    --bg-tooltip: #0F172A;
+
+    /* Precision Dark — Borders */
+    --border-subtle: #1E293B;
+    --border-hairline: rgba(255, 255, 255, 0.07);
+    --border-strong: #334155;
+
+    /* Precision Dark — Text Hierarchy */
+    --text-primary: #F1F5F9;
+    --text-secondary: #94A3B8;
+    --text-muted: #64748B;
+
+    /* Functional Accent & Semantic Data Palette */
+    --accent-primary: #3B82F6;
+    --accent-blue: #3B82F6;
+    --semantic-positive: #10B981;
+    --accent-teal: #10B981;
+    --semantic-warning: #F59E0B;
+    --accent-amber: #F59E0B;
+    --semantic-negative: #EF4444;
+    --accent-red: #EF4444;
+
+    /* Chart & Layout Tokens */
+    --chart-gridline: rgba(255, 255, 255, 0.05);
+    --radius-card: 8px;
+    --radius-control: 6px;
   }
 
-  .theme-light {
-    --bg-main: #f8fafc;
-    --bg-surface: #ffffff;
-    --bg-elevated: #f1f5f9;
-    --bg-hover: #e2e8f0;
-    --border-subtle: #e2e8f0;
-    --border-strong: #cbd5e1;
-    --text-primary: #0f172a;
+  /* Prepared Light Theme Tokens for future activation */
+  [data-theme="light"] {
+    --bg-canvas: #F8FAFC;
+    --bg-main: #F8FAFC;
+    --bg-surface: #FFFFFF;
+    --bg-control: #F1F5F9;
+    --bg-elevated: #F1F5F9;
+    --bg-hover: #E2E8F0;
+    --bg-table-total: #F1F5F9;
+    --bg-tooltip: #0F172A;
+    --border-subtle: #E2E8F0;
+    --border-hairline: rgba(15, 23, 42, 0.08);
+    --border-strong: #CBD5E1;
+    --text-primary: #0F172A;
     --text-secondary: #475569;
-    --text-muted: #94a3b8;
-    --accent-teal: #0d9488;
-    --accent-blue: #2563eb;
-    --accent-amber: #d97706;
-    --accent-red: #dc2626;
+    --text-muted: #64748B;
+    --accent-primary: #2563EB;
+    --accent-blue: #2563EB;
+    --semantic-positive: #059669;
+    --accent-teal: #059669;
+    --semantic-warning: #D97706;
+    --accent-amber: #D97706;
+    --semantic-negative: #DC2626;
+    --accent-red: #DC2626;
+    --chart-gridline: rgba(15, 23, 42, 0.06);
   }
 
+  html,
   body {
-    background-color: var(--bg-main);
+    background-color: var(--bg-canvas);
     color: var(--text-primary);
-    font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
-    letter-spacing: -0.011em;
+    font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    letter-spacing: -0.01em;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    color-scheme: dark;
   }
 
-  code, pre, .font-mono {
-    font-family: 'JetBrains Mono', monospace;
+  code,
+  pre,
+  .font-mono {
+    font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+  }
+
+  /* Mandatory tabular numbers for analytical precision */
+  table,
+  th,
+  td,
+  .tabular-nums,
+  .recharts-text,
+  .recharts-cartesian-axis-tick-value {
+    font-variant-numeric: tabular-nums;
+  }
+
+  select option {
+    background-color: #111622;
+    color: #F1F5F9;
   }
 }
 
-/* Custom analytical scrollbar */
+/* Precision Dark slim analytical scrollbar */
 ::-webkit-scrollbar {
   width: 6px;
   height: 6px;
@@ -54,9 +107,9 @@
   background: transparent;
 }
 ::-webkit-scrollbar-thumb {
-  background: var(--border-strong);
+  background: var(--border-subtle);
   border-radius: 3px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: var(--text-muted);
+  background: var(--border-strong);
 }

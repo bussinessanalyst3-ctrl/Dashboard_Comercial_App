@@ -12,32 +12,20 @@ import {
   formatPeriodDisplay
 } from '../services/dataNormalizer';
 import { DominantKpiHero } from './analytics/DominantKpiHero';
-import { SecondaryKpiBar } from './analytics/SecondaryKpiBar';
 import { ContextBanner } from './analytics/ContextBanner';
 import { VarianceChart } from './analytics/VarianceChart';
 import { ParetoChart } from './analytics/ParetoChart';
 import { CommercialDiagnosisTable } from './analytics/CommercialDiagnosisTable';
 import {
-  BarChart,
-  Bar,
   XAxis,
   YAxis,
   CartesianGrid,
   Tooltip,
   ResponsiveContainer,
-  Legend,
   AreaChart,
   Area
 } from 'recharts';
-import {
-  TrendingUp,
-  Activity,
-  Layers,
-  Building2,
-  Users,
-  Target,
-  ArrowRight
-} from 'lucide-react';
+import { Layers } from 'lucide-react';
 
 interface ExecutiveDashboardProps {
   kpis: CommercialKPIs;
@@ -54,6 +42,7 @@ interface ExecutiveDashboardProps {
   onSelectProduct: (p: string) => void;
   onSelectRoute: (r: string) => void;
   onSelectSupervisor: (s: string) => void;
+  onResetFilters?: () => void;
 }
 
 export const ExecutiveDashboard: React.FC<ExecutiveDashboardProps> = ({
@@ -66,13 +55,13 @@ export const ExecutiveDashboard: React.FC<ExecutiveDashboardProps> = ({
   timeline,
   totalVentasCount,
   supabaseConnected,
-  onSelectPeriod,
   onSelectZone,
   onSelectProduct,
   onSelectRoute,
-  onSelectSupervisor
+  onSelectSupervisor,
+  onResetFilters
 }) => {
-  const [temporalMetric, setTemporalMetric] = useState<'facturacion' | 'toneladas'>('facturacion');
+  const [selectedMetric, setSelectedMetric] = useState<'facturacion' | 'toneladas'>('facturacion');
 
   const isProductFiltered = filters.producto !== 'TODOS';
 
@@ -85,21 +74,21 @@ export const ExecutiveDashboard: React.FC<ExecutiveDashboardProps> = ({
   const yoyPoint = timeline.find(t => t.periodo === yoyPeriodKey);
 
   return (
-    <div className="space-y-6">
-      {/* Empty State Banner if Data Wiped */}
+    <div className="space-y-3.5">
+      {/* Empty State Notice if Data Wiped */}
       {totalVentasCount === 0 && (
-        <div className="border border-[#38BDF8]/40 bg-[#12161C] p-5 font-mono text-xs">
-          <div className="flex items-center gap-2 font-bold text-sm text-[#F1F5F9]">
-            <Layers className="h-4 w-4 text-[#38BDF8]" />
-            Base de Datos Vacía — Listo para Carga de Datos Reales
+        <div className="rounded-[8px] border border-[#3B82F6]/30 bg-[#111622] px-4 py-3 text-xs">
+          <div className="flex items-center gap-2 font-semibold text-[#F1F5F9]">
+            <Layers className="h-4 w-4 text-[#3B82F6]" />
+            Sin registros visibles para la selección actual
           </div>
-          <p className="font-sans text-slate-300 leading-relaxed max-w-2xl mt-2 text-xs">
-            Se han vaciado los datos de prueba. El sistema se encuentra en blanco y listo para recibir los archivos comerciales operativos de su empresa. Diríjase a la sección <strong>"Cargar Datos / Excel"</strong> en el menú lateral para importar su plantilla o archivo mensual (Ventas, Objetivos y Cobertura).
+          <p className="mt-1 text-[#94A3B8] leading-relaxed">
+            Ajusta los filtros activos o carga tu archivo comercial mensual desde <strong>Data Management</strong>.
           </p>
         </div>
       )}
 
-      {/* ZONA B — ENCABEZADO DE CONTEXTO EDITORIAL */}
+      {/* 1-Line Minimalist Executive Diagnosis Strip */}
       <ContextBanner
         filters={filters}
         kpis={kpis}
@@ -107,136 +96,111 @@ export const ExecutiveDashboard: React.FC<ExecutiveDashboardProps> = ({
         supabaseConnected={supabaseConnected}
       />
 
-      {/* ZONA C — INDICADOR PRINCIPAL DOMINANTE (HERO BULLET) */}
+      {/* Unified 1-Row High-Density KPI Strip (1 Primary [2 cols] + 4 Secondary [1 col each]) */}
       <DominantKpiHero
         kpis={kpis}
         periodo={filters.periodo}
+        isProductFiltered={isProductFiltered}
+        selectedMetric={selectedMetric}
+        onSelectMetric={setSelectedMetric}
         previousPoint={previousPoint}
         yoyPoint={yoyPoint}
       />
 
-      {/* SECONDARY METRICS RIBBON (NO PILLS / UNIFIED BARS) */}
-      <SecondaryKpiBar
-        kpis={kpis}
-        isProductFiltered={isProductFiltered}
-      />
-
-      {/* ZONA D — CAMPO DE ANÁLISIS (COMPOSICIÓN ASIMÉTRICA) */}
-      <div className="space-y-6">
-        {/* ROW 1: EVOLUCIÓN TEMPORAL MULTIMENSUAL + ANÁLISIS DE VARIANZA POR ZONA */}
-        <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-          {/* Main Time-Series Area Chart (7 cols) */}
-          <div className="lg:col-span-7 rounded-lg border border-[#374151] bg-[#1F2937] p-5 shadow-xs">
-            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#374151] pb-3 mb-4">
+      {/* PRIMARY ANALYTICAL GRID — VISIBLE ABOVE THE FOLD */}
+      <div className="space-y-3.5">
+        {/* ROW 1: EVOLUCIÓN MULTIMENSUAL + DESVIACIÓN NETA POR ZONA */}
+        <div className="grid grid-cols-1 gap-3.5 lg:grid-cols-12">
+          {/* Time-Series Chart (7 cols) */}
+          <div className="lg:col-span-7 rounded-[8px] border border-[#1E293B] bg-[#111622] p-4">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#1E293B] pb-2.5 mb-3">
               <div>
-                <h3 className="text-xs font-bold uppercase tracking-wider text-[#F9FAFB]">
-                  Evolución Multimensual: Presupuesto vs Real
+                <h3 className="text-xs font-semibold tracking-tight text-[#F1F5F9]">
+                  Evolución Multimensual · Real vs. Meta
                 </h3>
-                <p className="text-[11px] text-[#9CA3AF]">
-                  Serie histórica de desempeño consolidado por período
+                <p className="text-[11px] text-[#64748B]">
+                  Tendencia histórica por período
                 </p>
               </div>
 
-              <div className="flex items-center rounded-md border border-[#374151] bg-[#111827] p-1 text-xs">
-                <button
-                  onClick={() => setTemporalMetric('facturacion')}
-                  className={`px-3 py-1 rounded-sm font-medium transition-colors ${
-                    temporalMetric === 'facturacion'
-                      ? 'bg-[#3B82F6] text-white'
-                      : 'text-[#9CA3AF] hover:text-[#F9FAFB]'
-                  }`}
-                >
-                  Facturación (M)
-                </button>
-                <button
-                  onClick={() => setTemporalMetric('toneladas')}
-                  className={`px-3 py-1 rounded-sm font-medium transition-colors ${
-                    temporalMetric === 'toneladas'
-                      ? 'bg-[#3B82F6] text-white'
-                      : 'text-[#9CA3AF] hover:text-[#F9FAFB]'
-                  }`}
-                >
-                  Toneladas
-                </button>
+              <div className="flex items-center gap-3 text-[11px] text-[#94A3B8]">
+                <span className="inline-flex items-center gap-1.5">
+                  <span className="h-0.5 w-3.5 rounded-full bg-[#3B82F6]" /> Real
+                </span>
+                <span className="inline-flex items-center gap-1.5">
+                  <span className="h-0.5 w-3.5 border-b border-dashed border-[#64748B]" /> Meta
+                </span>
               </div>
             </div>
 
-            <div className="h-64 w-full">
+            <div className="h-60 w-full">
               <ResponsiveContainer width="100%" height="100%">
                 <AreaChart
                   data={timeline.map(t => ({
                     periodo: t.periodo,
                     name: formatPeriodDisplay(t.periodo),
-                    Objetivo: temporalMetric === 'facturacion' ? Math.round(t.objetivoFact / 1_000_000) : t.objetivoTon,
-                    Real: temporalMetric === 'facturacion' ? Math.round(t.realFact / 1_000_000) : t.realTon,
-                    cumplimiento: temporalMetric === 'facturacion' ? t.cumplimientoFact : t.cumplimientoTon
+                    Objetivo: selectedMetric === 'facturacion' ? Math.round(t.objetivoFact / 1_000_000) : t.objetivoTon,
+                    Real: selectedMetric === 'facturacion' ? Math.round(t.realFact / 1_000_000) : t.realTon,
+                    cumplimiento: selectedMetric === 'facturacion' ? t.cumplimientoFact : t.cumplimientoTon
                   }))}
-                  margin={{ top: 10, right: 15, left: -10, bottom: 0 }}
+                  margin={{ top: 8, right: 12, left: -8, bottom: 0 }}
                 >
                   <defs>
                     <linearGradient id="realGradient" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="5%" stopColor="#14B8A6" stopOpacity={0.25} />
-                      <stop offset="95%" stopColor="#14B8A6" stopOpacity={0.0} />
-                    </linearGradient>
-                    <linearGradient id="objGradient" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="5%" stopColor="#3B82F6" stopOpacity={0.15} />
+                      <stop offset="5%" stopColor="#3B82F6" stopOpacity={0.08} />
                       <stop offset="95%" stopColor="#3B82F6" stopOpacity={0.0} />
                     </linearGradient>
                   </defs>
-                  <CartesianGrid strokeDasharray="2 2" stroke="#374151" vertical={false} />
+                  <CartesianGrid stroke="rgba(255,255,255,0.05)" vertical={false} />
                   <XAxis
                     dataKey="name"
-                    tick={{ fontSize: 10, fill: '#9CA3AF', fontFamily: 'Plus Jakarta Sans' }}
+                    axisLine={{ stroke: '#1E293B' }}
+                    tickLine={false}
+                    tick={{ fontSize: 11, fill: '#94A3B8' }}
                   />
                   <YAxis
-                    tick={{ fontSize: 10, fill: '#6B7280', fontFamily: 'JetBrains Mono' }}
-                    tickFormatter={v => (temporalMetric === 'facturacion' ? `₲${v}M` : `${v}T`)}
+                    axisLine={false}
+                    tickLine={false}
+                    tick={{ fontSize: 11, fill: '#64748B' }}
+                    tickFormatter={v =>
+                      selectedMetric === 'facturacion'
+                        ? `₲${Number(v).toLocaleString('es-PY')}M`
+                        : `${Number(v).toLocaleString('es-PY')}T`
+                    }
                   />
                   <Tooltip
                     formatter={(val: any, name: any) => [
-                      temporalMetric === 'facturacion'
-                        ? `₲ ${(Number(val) * 1_000_000).toLocaleString('es-PY')}`
-                        : `${Number(val).toFixed(2)} Ton`,
-                      name === 'Real' ? 'Venta Real' : 'Objetivo Presupuestado'
+                      selectedMetric === 'facturacion'
+                        ? formatGuaranies(Number(val) * 1_000_000)
+                        : formatTons(Number(val), 2),
+                      name === 'Real' ? 'Venta Real' : 'Meta del Período'
                     ]}
                     contentStyle={{
-                      backgroundColor: '#111827',
-                      border: '1px solid #374151',
+                      backgroundColor: '#0F172A',
+                      border: '1px solid #334155',
                       borderRadius: '6px',
-                      color: '#F9FAFB',
-                      fontSize: '11px',
-                      fontFamily: 'JetBrains Mono'
+                      color: '#F1F5F9',
+                      fontSize: '12px'
                     }}
+                    labelStyle={{ color: '#94A3B8', marginBottom: '4px', fontWeight: 500 }}
                   />
                   <Area
                     type="monotone"
                     dataKey="Objetivo"
-                    stroke="#3B82F6"
+                    stroke="#64748B"
                     strokeWidth={1.5}
                     strokeDasharray="4 4"
-                    fill="url(#objGradient)"
+                    fill="none"
                   />
                   <Area
                     type="monotone"
                     dataKey="Real"
-                    stroke="#14B8A6"
-                    strokeWidth={2.5}
+                    stroke="#3B82F6"
+                    strokeWidth={2}
                     fill="url(#realGradient)"
                   />
                 </AreaChart>
               </ResponsiveContainer>
-            </div>
-
-            <div className="mt-2 flex items-center justify-between text-xs text-[#9CA3AF]">
-              <span className="flex items-center gap-3">
-                <span className="inline-flex items-center gap-1.5">
-                  <span className="h-2 w-4 rounded-xs bg-[#14B8A6]" /> Venta Real
-                </span>
-                <span className="inline-flex items-center gap-1.5">
-                  <span className="h-0.5 w-4 bg-[#3B82F6] border-dashed border-b" /> Presupuesto
-                </span>
-              </span>
-              <span className="text-[11px] text-[#6B7280]">Evolución acumulada mensual</span>
             </div>
           </div>
 
@@ -247,80 +211,87 @@ export const ExecutiveDashboard: React.FC<ExecutiveDashboardProps> = ({
               title="Desviación Neta por Zona"
               dimensionLabel="Zona Territorial"
               onSelectDimension={onSelectZone}
+              onResetFilters={onResetFilters}
             />
           </div>
         </div>
 
         {/* ROW 2: CURVA DE PARETO DE PRODUCTOS (80/20) + SUPERVISIÓN COMERCIAL */}
-        <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
+        <div className="grid grid-cols-1 gap-3.5 lg:grid-cols-12">
           {/* Pareto Chart (7 cols) */}
           <div className="lg:col-span-7">
             <ParetoChart
               products={productAggs}
               onSelectProduct={onSelectProduct}
+              onResetFilters={onResetFilters}
             />
           </div>
 
           {/* Supervisor Efficiency Summary (5 cols) */}
-          <div className="lg:col-span-5 rounded-lg border border-[#374151] bg-[#1F2937] p-5 shadow-xs">
-            <div className="flex items-center justify-between border-b border-[#374151] pb-3 mb-4">
+          <div className="lg:col-span-5 rounded-[8px] border border-[#1E293B] bg-[#111622] p-4">
+            <div className="flex items-center justify-between border-b border-[#1E293B] pb-2.5 mb-3">
               <div>
-                <h3 className="text-xs font-bold uppercase tracking-wider text-[#F9FAFB]">
+                <h3 className="text-xs font-semibold tracking-tight text-[#F1F5F9]">
                   Desempeño por Supervisión
                 </h3>
-                <p className="text-[11px] text-[#9CA3AF]">
+                <p className="text-[11px] text-[#64748B]">
                   Cumplimiento de metas por equipo comercial
                 </p>
               </div>
-              <span className="text-xs font-mono font-semibold text-[#3B82F6] rounded-md px-2 py-0.5 bg-[#3B82F6]/10 border border-[#3B82F6]/20">
+              <span className="text-[11px] font-medium text-[#94A3B8] tabular-nums">
                 {supervisorAggs.length} supervisores
               </span>
             </div>
 
-            <div className="space-y-2.5">
+            <div className="divide-y divide-[#1E293B]">
               {supervisorAggs.map((sup, idx) => {
                 const cFact = sup.cumplimientoFact || 0;
                 const isOver = cFact >= 100;
                 const isWarning = cFact < 90;
 
                 return (
-                  <div
+                  <button
                     key={sup.clave}
+                    type="button"
                     onClick={() => onSelectSupervisor(sup.clave)}
-                    className="p-3 rounded-md border border-[#374151] bg-[#111827]/70 hover:bg-[#243042] cursor-pointer transition-colors"
+                    className="w-full py-2.5 px-1.5 text-left hover:bg-[#182030] rounded-[4px] cursor-pointer transition-colors"
                   >
-                    <div className="flex items-center justify-between text-xs mb-1.5">
-                      <div className="flex items-center gap-1.5 truncate">
-                        <span className="text-[10px] text-[#6B7280] font-mono">{idx + 1}.</span>
-                        <span className="font-semibold text-[#F9FAFB] truncate">{sup.nombre}</span>
+                    <div className="flex items-center justify-between gap-2 text-xs mb-1">
+                      <div className="flex items-center gap-2 min-w-0">
+                        <span className="text-[11px] text-[#64748B] tabular-nums w-4">{idx + 1}.</span>
+                        <span className="font-medium text-[#F1F5F9] truncate" title={sup.nombre}>
+                          {sup.nombre}
+                        </span>
                       </div>
                       <span
-                        className={`font-mono font-bold ${
-                          isOver ? 'text-[#14B8A6]' : isWarning ? 'text-[#EF4444]' : 'text-[#3B82F6]'
+                        className={`tabular-nums font-semibold shrink-0 ${
+                          isOver ? 'text-[#10B981]' : isWarning ? 'text-[#EF4444]' : 'text-[#3B82F6]'
                         }`}
                       >
                         {formatPercent(sup.cumplimientoFact)}
                       </span>
                     </div>
 
-                    <div className="flex items-center justify-between text-[11px] font-mono text-[#9CA3AF] mb-1.5">
+                    <div className="flex items-center justify-between text-[11px] text-[#94A3B8] tabular-nums pl-6 mb-1.5">
                       <span>Real: {formatGuaranies(sup.realFact, true)}</span>
                       <span>Meta: {formatGuaranies(sup.objetivoFact, true)}</span>
-                      <span className={sup.deltaFact >= 0 ? 'text-[#14B8A6]' : 'text-[#EF4444]'}>
-                        {sup.deltaFact >= 0 ? '+' : ''}{formatGuaranies(sup.deltaFact, true)}
+                      <span className={sup.deltaFact >= 0 ? 'text-[#10B981]' : 'text-[#EF4444]'}>
+                        {sup.deltaFact > 0 ? '+' : ''}
+                        {formatGuaranies(sup.deltaFact, true)}
                       </span>
                     </div>
 
-                    {/* Compact progress bar */}
-                    <div className="h-1.5 w-full bg-[#1F2937] border border-[#374151] rounded-full overflow-hidden">
-                      <div
-                        className={`h-full rounded-full transition-all duration-500 ${
-                          isOver ? 'bg-[#14B8A6]' : isWarning ? 'bg-[#EF4444]' : 'bg-[#3B82F6]'
-                        }`}
-                        style={{ width: `${Math.min(cFact, 115)}%` }}
-                      />
+                    <div className="pl-6">
+                      <div className="h-1 w-full bg-[#182030] rounded-full overflow-hidden">
+                        <div
+                          className={`h-full rounded-full transition-all duration-500 ${
+                            isOver ? 'bg-[#10B981]' : isWarning ? 'bg-[#EF4444]' : 'bg-[#3B82F6]'
+                          }`}
+                          style={{ width: `${Math.min(cFact, 100)}%` }}
+                        />
+                      </div>
                     </div>
-                  </div>
+                  </button>
                 );
               })}
             </div>
@@ -336,6 +307,7 @@ export const ExecutiveDashboard: React.FC<ExecutiveDashboardProps> = ({
         onSelectRoute={onSelectRoute}
         onSelectProduct={onSelectProduct}
         onSelectSupervisor={onSelectSupervisor}
+        onResetFilters={onResetFilters}
       />
     </div>
   );

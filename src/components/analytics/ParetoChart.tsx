@@ -2,6 +2,12 @@ import React from 'react';
 import { DimensionAggregation } from '../../types/commercial';
 import { formatGuaranies, formatPercent } from '../../services/dataNormalizer';
 import {
+  CHART_TOOLTIP_STYLE,
+  CHART_TOOLTIP_LABEL_STYLE,
+  CHART_GRID_STROKE,
+  AnalyticsEmptyState
+} from './AnalyticsEmptyState';
+import {
   ComposedChart,
   Bar,
   Line,
@@ -17,14 +23,15 @@ interface ParetoChartProps {
   products: DimensionAggregation[];
   title?: string;
   onSelectProduct?: (name: string) => void;
+  onResetFilters?: () => void;
 }
 
 export const ParetoChart: React.FC<ParetoChartProps> = ({
   products,
-  title = 'Concentración Comercial (Curva de Pareto 80/20)',
-  onSelectProduct
+  title = 'Concentración Comercial (Pareto 80/20)',
+  onSelectProduct,
+  onResetFilters
 }) => {
-  // Sort descending by realFact
   const sorted = [...products].sort((a, b) => b.realFact - a.realFact);
   const totalFact = sorted.reduce((acc, p) => acc + p.realFact, 0);
 
@@ -34,110 +41,128 @@ export const ParetoChart: React.FC<ParetoChartProps> = ({
     const cumPct = totalFact > 0 ? (accumulated / totalFact) * 100 : 0;
     return {
       name: p.nombre,
+      shortName: p.nombre.length > 13 ? `${p.nombre.slice(0, 12)}…` : p.nombre,
       facturacionM: Math.round(p.realFact / 1_000_000),
       facturacionRaw: p.realFact,
       cumPct: Math.round(cumPct * 10) / 10,
-      share: totalFact > 0 ? ((p.realFact / totalFact) * 100).toFixed(1) : '0'
+      share: totalFact > 0 ? formatPercent((p.realFact / totalFact) * 100, 1) : '0,0%'
     };
   });
 
   return (
-    <div className="rounded-lg border border-[#374151] bg-[#1F2937] p-5 shadow-xs">
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#374151] pb-3 mb-4">
+    <div className="flex h-full flex-col rounded-[8px] border border-[#1E293B] bg-[#111622] p-4">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#1E293B] pb-2.5 mb-3">
         <div>
-          <h3 className="text-xs font-bold uppercase tracking-wider text-[#F9FAFB]">
+          <h3 className="text-xs font-semibold tracking-tight text-[#F1F5F9]">
             {title}
           </h3>
-          <p className="text-[11px] text-[#9CA3AF]">
-            Concentración acumulada de facturación por línea de producto
+          <p className="text-[11px] text-[#64748B]">
+            Facturación por línea y acumulación porcentual
           </p>
         </div>
 
-        <div className="flex items-center gap-3 text-xs font-medium text-[#9CA3AF]">
-          <span className="flex items-center gap-1.5">
-            <span className="h-3 w-3 rounded-xs bg-[#3B82F6]" /> Facturación (M)
+        <div className="flex items-center gap-3 text-[11px] text-[#94A3B8]">
+          <span className="inline-flex items-center gap-1.5">
+            <span className="h-2.5 w-2.5 rounded-[2px] bg-[#3B82F6]" /> Facturación
           </span>
-          <span className="flex items-center gap-1.5">
-            <span className="h-1 w-4 rounded-full bg-[#14B8A6]" /> Acumulado %
+          <span className="inline-flex items-center gap-1.5">
+            <span className="h-0.5 w-3.5 rounded-full bg-[#F59E0B]" /> Acumulado %
           </span>
         </div>
       </div>
 
-      <div className="h-64 w-full">
-        <ResponsiveContainer width="100%" height="100%">
-          <ComposedChart
-            data={data}
-            margin={{ top: 10, right: 25, left: -10, bottom: 25 }}
-          >
-            <CartesianGrid strokeDasharray="2 2" stroke="#374151" vertical={false} />
-            <XAxis
-              dataKey="name"
-              angle={-25}
-              textAnchor="end"
-              interval={0}
-              height={45}
-              tick={{ fontSize: 9, fill: '#9CA3AF', fontFamily: 'Plus Jakarta Sans' }}
-            />
-            <YAxis
-              yAxisId="left"
-              tick={{ fontSize: 10, fill: '#6B7280', fontFamily: 'JetBrains Mono' }}
-              tickFormatter={v => `₲${v}M`}
-            />
-            <YAxis
-              yAxisId="right"
-              orientation="right"
-              domain={[0, 100]}
-              tick={{ fontSize: 10, fill: '#14B8A6', fontFamily: 'JetBrains Mono' }}
-              tickFormatter={v => `${v}%`}
-            />
-            <ReferenceLine yAxisId="right" y={80} stroke="#F59E0B" strokeDasharray="3 3" label={{ value: 'Regla 80%', fill: '#F59E0B', fontSize: 10, position: 'insideTopRight' }} />
-            <Tooltip
-              formatter={(val: any, name: any, item: any) => {
-                const p = item.payload;
-                if (name === 'facturacionM') {
-                  return [
-                    `₲ ${(p.facturacionRaw).toLocaleString('es-PY')} (${p.share}%)`,
-                    'Facturación Real'
-                  ];
+      {data.length === 0 ? (
+        <AnalyticsEmptyState compact onResetFilters={onResetFilters} />
+      ) : (
+        <div className="h-64 w-full flex-1">
+          <ResponsiveContainer width="100%" height="100%">
+            <ComposedChart
+              data={data}
+              margin={{ top: 8, right: 12, left: -8, bottom: 20 }}
+            >
+              <CartesianGrid stroke={CHART_GRID_STROKE} vertical={false} />
+              <XAxis
+                dataKey="shortName"
+                angle={-20}
+                textAnchor="end"
+                interval={0}
+                height={42}
+                axisLine={{ stroke: '#1E293B' }}
+                tickLine={false}
+                tick={{ fontSize: 10, fill: '#94A3B8' }}
+              />
+              <YAxis
+                yAxisId="left"
+                axisLine={false}
+                tickLine={false}
+                tick={{ fontSize: 11, fill: '#64748B' }}
+                tickFormatter={v => `₲${Number(v).toLocaleString('es-PY')}M`}
+              />
+              <YAxis
+                yAxisId="right"
+                orientation="right"
+                domain={[0, 100]}
+                axisLine={false}
+                tickLine={false}
+                tick={{ fontSize: 11, fill: '#F59E0B' }}
+                tickFormatter={v => `${v}%`}
+              />
+              <ReferenceLine
+                yAxisId="right"
+                y={80}
+                stroke="#F59E0B"
+                strokeOpacity={0.65}
+                strokeDasharray="4 4"
+                label={{
+                  value: '80%',
+                  fill: '#F59E0B',
+                  fontSize: 10,
+                  position: 'insideTopRight'
+                }}
+              />
+              <Tooltip
+                cursor={{ fill: 'rgba(255,255,255,0.03)' }}
+                formatter={(_val: any, name: any, item: any) => {
+                  const p = item.payload;
+                  if (name === 'facturacionM') {
+                    return [
+                      `${formatGuaranies(p.facturacionRaw)} (${p.share})`,
+                      'Facturación Real'
+                    ];
+                  }
+                  return [formatPercent(p.cumPct, 1), 'Acumulado Pareto'];
+                }}
+                labelFormatter={(_label: any, payload: any) =>
+                  payload?.[0]?.payload?.name || ''
                 }
-                return [`${p.cumPct}%`, 'Concentración Acumulada'];
-              }}
-              contentStyle={{
-                backgroundColor: '#111827',
-                border: '1px solid #374151',
-                borderRadius: '6px',
-                color: '#F9FAFB',
-                fontSize: '11px',
-                fontFamily: 'JetBrains Mono'
-              }}
-            />
-            <Bar
-              yAxisId="left"
-              dataKey="facturacionM"
-              fill="#3B82F6"
-              fillOpacity={0.8}
-              radius={[3, 3, 0, 0]}
-              onClick={(e: any) => {
-                if (e?.name) onSelectProduct?.(e.name);
-              }}
-              cursor="pointer"
-            />
-            <Line
-              yAxisId="right"
-              type="monotone"
-              dataKey="cumPct"
-              stroke="#14B8A6"
-              strokeWidth={2}
-              dot={{ r: 3, fill: '#14B8A6' }}
-            />
-          </ComposedChart>
-        </ResponsiveContainer>
-      </div>
-
-      <div className="mt-1 text-[11px] text-[#9CA3AF] flex items-center justify-between">
-        <span>Las 3 primeras líneas concentran la mayor parte de la facturación comercial.</span>
-        <span className="text-[#3B82F6] font-medium">Haga clic en una barra para filtrar</span>
-      </div>
+                contentStyle={CHART_TOOLTIP_STYLE}
+                labelStyle={CHART_TOOLTIP_LABEL_STYLE}
+              />
+              <Bar
+                yAxisId="left"
+                dataKey="facturacionM"
+                fill="#3B82F6"
+                fillOpacity={0.85}
+                maxBarSize={32}
+                radius={[3, 3, 0, 0]}
+                onClick={(e: any) => {
+                  if (e?.name) onSelectProduct?.(e.name);
+                }}
+                cursor="pointer"
+              />
+              <Line
+                yAxisId="right"
+                type="monotone"
+                dataKey="cumPct"
+                stroke="#F59E0B"
+                strokeWidth={2}
+                dot={{ r: 2.5, fill: '#F59E0B', strokeWidth: 0 }}
+                activeDot={{ r: 4, fill: '#F59E0B' }}
+              />
+            </ComposedChart>
+          </ResponsiveContainer>
+        </div>
+      )}
     </div>
   );
 };

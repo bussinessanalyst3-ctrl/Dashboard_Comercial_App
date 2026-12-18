@@ -1,35 +1,43 @@
-import React, { useState } from 'react';
+import React from 'react';
 import { CommercialKPIs, HistoricalPoint } from '../../types/commercial';
 import {
   formatGuaranies,
   formatTons,
   formatPercent,
-  formatPeriodDisplay
+  formatSignedPercent,
+  formatInteger
 } from '../../services/dataNormalizer';
-import { getComplianceStatus, THRESHOLDS } from '../../styles/theme';
-import { Target, TrendingUp, TrendingDown, ArrowUpRight, ArrowDownRight, Layers, DollarSign, Scale } from 'lucide-react';
+import { getComplianceStatus } from '../../styles/theme';
 
 interface DominantKpiHeroProps {
   kpis: CommercialKPIs;
   periodo: string;
+  isProductFiltered?: boolean;
+  selectedMetric?: 'facturacion' | 'toneladas';
+  onSelectMetric?: (metric: 'facturacion' | 'toneladas') => void;
   previousPoint?: HistoricalPoint;
   yoyPoint?: HistoricalPoint;
 }
 
 export const DominantKpiHero: React.FC<DominantKpiHeroProps> = ({
   kpis,
-  periodo,
+  isProductFiltered = false,
+  selectedMetric = 'facturacion',
+  onSelectMetric,
   previousPoint,
   yoyPoint
 }) => {
-  const [selectedMetric, setSelectedMetric] = useState<'facturacion' | 'toneladas'>('facturacion');
+  const [internalMetric, setInternalMetric] = React.useState<'facturacion' | 'toneladas'>(selectedMetric);
+  const metric = onSelectMetric ? selectedMetric : internalMetric;
+  const setMetric = onSelectMetric || setInternalMetric;
 
-  const isFact = selectedMetric === 'facturacion';
+  const isFact = metric === 'facturacion';
 
   const realValue = isFact ? kpis.ventasFacturacion : kpis.ventasToneladas;
   const objValue = isFact ? kpis.objetivoFacturacion : kpis.objetivoToneladas;
   const compliance = isFact ? kpis.cumplimientoFacturacion : kpis.cumplimientoToneladas;
   const delta = isFact ? kpis.diferenciaFacturacion : kpis.diferenciaToneladas;
+  const complianceGap = compliance !== null ? compliance - 100 : null;
 
   const status = getComplianceStatus(compliance);
 
@@ -45,215 +53,299 @@ export const DominantKpiHero: React.FC<DominantKpiHeroProps> = ({
   const yoyVal = yoyPoint ? (isFact ? yoyPoint.realFact : yoyPoint.realTon) : null;
   const yoyDelta = yoyVal && yoyVal > 0 ? ((realValue - yoyVal) / yoyVal) * 100 : null;
 
-  // Quantitative Bullet scale parameters (0 to 125%)
-  const bulletPct = compliance ? Math.min(Math.max(compliance, 0), 125) : 0;
-  const targetPct = 100; // Target is always at 100% position on the 0-125 scale -> (100 / 125) * 100 = 80%
+  // Derived efficiency metrics
+  const avgPricePerTon =
+    kpis.ventasToneladas > 0 ? Math.round(kpis.ventasFacturacion / kpis.ventasToneladas) : 0;
+  const avgSalesPerRoute =
+    kpis.totalRutas > 0 ? Math.round(kpis.ventasFacturacion / kpis.totalRutas) : 0;
+
+  // Compact compliance track (0% to 125% scale -> 100% target marker at 80%)
+  const bulletPct = compliance !== null ? Math.min(Math.max(compliance, 0), 125) : 0;
+  const barColorClass =
+    compliance === null
+      ? 'bg-[#64748B]'
+      : compliance >= 100
+      ? 'bg-[#10B981]'
+      : compliance >= 90
+      ? 'bg-[#3B82F6]'
+      : compliance >= 80
+      ? 'bg-[#F59E0B]'
+      : 'bg-[#EF4444]';
+
+  const statusTextColor =
+    compliance === null
+      ? 'text-[#64748B]'
+      : compliance >= 100
+      ? 'text-[#10B981]'
+      : compliance >= 90
+      ? 'text-[#3B82F6]'
+      : compliance >= 80
+      ? 'text-[#F59E0B]'
+      : 'text-[#EF4444]';
+
+  const covPct = kpis.cumplimientoCobertura ?? 0;
+  const covBarColor =
+    covPct >= 90 ? 'bg-[#10B981]' : covPct >= 80 ? 'bg-[#F59E0B]' : 'bg-[#EF4444]';
+  const covTextColor =
+    isProductFiltered
+      ? 'text-[#64748B]'
+      : covPct >= 90
+      ? 'text-[#10B981]'
+      : covPct >= 80
+      ? 'text-[#F59E0B]'
+      : 'text-[#EF4444]';
 
   return (
-    <div className="relative overflow-hidden rounded-lg border border-[#374151] bg-[#1F2937] p-5 sm:p-7 shadow-xs">
-      {/* Decorative subtle ambient gradient */}
-      <div className="pointer-events-none absolute -top-24 -right-24 h-64 w-64 rounded-full bg-[#3B82F6]/10 blur-3xl" />
-
-      {/* Top Header Row of Hero */}
-      <div className="relative z-10 flex flex-wrap items-center justify-between gap-3 border-b border-[#374151] pb-4">
-        <div className="flex items-center gap-2.5">
-          <div className="flex h-2.5 w-2.5 rounded-full bg-[#14B8A6] animate-pulse" />
-          <span className="text-xs font-semibold tracking-wider text-[#9CA3AF] uppercase">
-            Rendimiento Comercial Consolidado
+    <section
+      aria-label="Indicadores clave de rendimiento"
+      className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-6"
+    >
+      {/* 1. PRIMARY KPI (2 cols): Cumplimiento vs. Meta + Metric Toggle + Thin Progress Bar */}
+      <div className="md:col-span-2 xl:col-span-2 flex flex-col justify-between rounded-[8px] border border-[#1E293B] bg-[#111622] px-4 py-3">
+        {/* Top Row: Label + Segmented Metric Switch */}
+        <div className="flex items-center justify-between gap-2">
+          <span className="text-[11px] font-medium uppercase tracking-[0.06em] text-[#94A3B8]">
+            Cumplimiento vs. Meta
           </span>
-          <span className="text-xs text-[#6B7280]">/</span>
-          <span className="text-xs font-semibold text-[#F9FAFB]">
-            {formatPeriodDisplay(periodo)}
+
+          <div
+            role="group"
+            aria-label="Cambiar métrica principal"
+            className="inline-flex items-center rounded-[6px] border border-[#1E293B] bg-[#0B0F17] p-0.5 text-[11px]"
+          >
+            <button
+              type="button"
+              onClick={() => setMetric('facturacion')}
+              className={`rounded-[4px] px-2 py-0.5 font-medium transition-colors cursor-pointer ${
+                isFact
+                  ? 'bg-[#3B82F6] text-white'
+                  : 'text-[#94A3B8] hover:text-[#F1F5F9]'
+              }`}
+            >
+              Facturación (PYG)
+            </button>
+            <button
+              type="button"
+              onClick={() => setMetric('toneladas')}
+              className={`rounded-[4px] px-2 py-0.5 font-medium transition-colors cursor-pointer ${
+                !isFact
+                  ? 'bg-[#3B82F6] text-white'
+                  : 'text-[#94A3B8] hover:text-[#F1F5F9]'
+              }`}
+            >
+              Volumen (Ton)
+            </button>
+          </div>
+        </div>
+
+        {/* Middle Row: Primary Figure + Gap + MoM/YoY */}
+        <div className="mt-2 flex items-baseline justify-between gap-2">
+          <div className="flex items-baseline gap-2 min-w-0">
+            <span className="text-[28px] leading-none font-semibold tracking-tight text-[#F1F5F9] tabular-nums">
+              {formatPercent(compliance)}
+            </span>
+            {complianceGap !== null && (
+              <span className={`text-xs font-medium tabular-nums ${statusTextColor}`}>
+                {formatSignedPercent(complianceGap, 1)}
+              </span>
+            )}
+            <span className="hidden sm:inline text-[11px] text-[#64748B]">
+              · {status.label}
+            </span>
+          </div>
+
+          <div className="flex items-center gap-2.5 text-[11px] tabular-nums shrink-0">
+            {momDelta !== null && (
+              <span className="text-[#94A3B8]" title={`Variación MoM vs. ${previousPoint?.periodo || 'mes anterior'}`}>
+                MoM{' '}
+                <span className={momDelta >= 0 ? 'font-medium text-[#10B981]' : 'font-medium text-[#EF4444]'}>
+                  {formatSignedPercent(momDelta, 1)}
+                </span>
+              </span>
+            )}
+            {yoyDelta !== null && (
+              <span className="text-[#94A3B8]" title={`Variación YoY vs. ${yoyPoint?.periodo || 'año anterior'}`}>
+                YoY{' '}
+                <span className={yoyDelta >= 0 ? 'font-medium text-[#10B981]' : 'font-medium text-[#EF4444]'}>
+                  {formatSignedPercent(yoyDelta, 1)}
+                </span>
+              </span>
+            )}
+          </div>
+        </div>
+
+        {/* Bottom Row: Thin 6px Compliance Bar with 100% Marker (No 4-color legend) */}
+        <div className="mt-2.5">
+          <div className="relative h-1.5 w-full rounded-full bg-[#182030]">
+            <div
+              className={`h-full rounded-full transition-all duration-500 ${barColorClass}`}
+              style={{ width: `${(bulletPct / 125) * 100}%` }}
+            />
+            {/* 100% Target Tick */}
+            <div
+              className="absolute -top-[3px] h-3 w-[2px] rounded-full bg-[#F1F5F9]"
+              style={{ left: '80%' }}
+              title="Meta 100%"
+            />
+          </div>
+
+          <div className="mt-1.5 flex items-center justify-between text-[11px] text-[#64748B] tabular-nums">
+            <span
+              className="truncate"
+              title={isFact ? formatGuaranies(realValue) : formatTons(realValue, 2)}
+            >
+              Real:{' '}
+              <span className="text-[#94A3B8] font-medium">
+                {isFact ? formatGuaranies(realValue, true) : formatTons(realValue, 2)}
+              </span>
+            </span>
+            <span
+              className="truncate"
+              title={isFact ? formatGuaranies(objValue) : formatTons(objValue, 2)}
+            >
+              Meta:{' '}
+              <span className="text-[#94A3B8] font-medium">
+                {isFact ? formatGuaranies(objValue, true) : formatTons(objValue, 2)}
+              </span>
+            </span>
+          </div>
+        </div>
+      </div>
+
+      {/* 2. SECONDARY KPI 1: Ventas Reales */}
+      <div className="flex flex-col justify-between rounded-[8px] border border-[#1E293B] bg-[#111622] px-3.5 py-3 min-w-0">
+        <div className="flex items-center justify-between gap-1">
+          <span className="text-[11px] font-medium uppercase tracking-[0.06em] text-[#94A3B8] truncate">
+            Ventas Reales
+          </span>
+          <span className="text-[10px] font-medium text-[#64748B]">
+            {isFact ? 'PYG' : 'Ton'}
           </span>
         </div>
 
-        {/* Metric Switcher (Facturación vs Toneladas) */}
-        <div className="flex items-center rounded-lg border border-[#374151] bg-[#111827] p-1">
-          <button
-            onClick={() => setSelectedMetric('facturacion')}
-            className={`flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-medium transition-colors ${
-              isFact
-                ? 'bg-[#3B82F6] text-white shadow-xs'
-                : 'text-[#9CA3AF] hover:text-[#F9FAFB]'
+        <div
+          className="mt-1.5 truncate text-xl font-semibold tracking-tight text-[#F1F5F9] tabular-nums"
+          title={isFact ? formatGuaranies(kpis.ventasFacturacion) : formatTons(kpis.ventasToneladas, 2)}
+        >
+          {isFact ? formatGuaranies(kpis.ventasFacturacion, true) : formatTons(kpis.ventasToneladas, 2)}
+        </div>
+
+        <div className="mt-2 flex items-center justify-between gap-2 border-t border-[#1E293B]/80 pt-1.5 text-[11px] tabular-nums">
+          <span
+            className="truncate text-[#94A3B8]"
+            title={isFact ? formatTons(kpis.ventasToneladas, 2) : formatGuaranies(kpis.ventasFacturacion)}
+          >
+            {isFact ? formatTons(kpis.ventasToneladas, 2) : formatGuaranies(kpis.ventasFacturacion, true)}
+          </span>
+          <span className="shrink-0 text-[#64748B]">
+            {isFact ? formatPercent(kpis.cumplimientoToneladas) : formatPercent(kpis.cumplimientoFacturacion)}
+          </span>
+        </div>
+      </div>
+
+      {/* 3. SECONDARY KPI 2: Brecha vs. Meta */}
+      <div className="flex flex-col justify-between rounded-[8px] border border-[#1E293B] bg-[#111622] px-3.5 py-3 min-w-0">
+        <div className="flex items-center justify-between gap-1">
+          <span className="text-[11px] font-medium uppercase tracking-[0.06em] text-[#94A3B8] truncate">
+            Brecha vs. Meta
+          </span>
+          <span
+            className={`text-[10px] font-medium ${
+              delta >= 0 ? 'text-[#10B981]' : 'text-[#EF4444]'
             }`}
           >
-            <DollarSign className="h-3.5 w-3.5" />
-            <span>Facturación (PYG)</span>
-          </button>
-          <button
-            onClick={() => setSelectedMetric('toneladas')}
-            className={`flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-medium transition-colors ${
-              !isFact
-                ? 'bg-[#3B82F6] text-white shadow-xs'
-                : 'text-[#9CA3AF] hover:text-[#F9FAFB]'
-            }`}
-          >
-            <Scale className="h-3.5 w-3.5" />
-            <span>Volumen (Toneladas)</span>
-          </button>
-        </div>
-      </div>
-
-      {/* Main Core Metric Display */}
-      <div className="relative z-10 mt-6 grid grid-cols-1 gap-6 lg:grid-cols-12 lg:items-end">
-        {/* Left Column: Metric Numbers (8 cols) */}
-        <div className="lg:col-span-8">
-          <div className="flex flex-wrap items-baseline gap-3">
-            <span className="text-3xl sm:text-5xl lg:text-6xl font-extrabold tracking-tight font-mono text-[#F9FAFB]">
-              {isFact ? formatGuaranies(realValue) : formatTons(realValue, 2)}
-            </span>
-            <div className="flex items-center gap-2">
-              <span
-                className={`inline-flex items-center gap-1 rounded-md border px-2.5 py-1 text-xs font-mono font-bold tracking-wide ${
-                  compliance && compliance >= 100
-                    ? 'border-[#14B8A6]/40 bg-[#14B8A6]/10 text-[#14B8A6]'
-                    : compliance && compliance >= 90
-                    ? 'border-[#3B82F6]/40 bg-[#3B82F6]/10 text-[#3B82F6]'
-                    : 'border-[#EF4444]/40 bg-[#EF4444]/10 text-[#EF4444]'
-                }`}
-              >
-                {compliance ? `${compliance.toFixed(1)}%` : 'N/D'}
-              </span>
-              <span className="text-xs font-medium uppercase tracking-wider text-[#9CA3AF]">
-                {status.label}
-              </span>
-            </div>
-          </div>
-
-          {/* Subtitle / Objective & Absolute Gap Breakdown */}
-          <div className="mt-3.5 flex flex-wrap items-center gap-y-2 gap-x-4 text-xs font-mono text-[#9CA3AF]">
-            <div className="flex items-center gap-1.5">
-              <span className="text-[#6B7280]">OBJETIVO:</span>
-              <span className="font-semibold text-[#F9FAFB]">
-                {isFact ? formatGuaranies(objValue) : formatTons(objValue, 2)}
-              </span>
-            </div>
-            <span className="text-[#4B5563]">|</span>
-            <div className="flex items-center gap-1.5">
-              <span className="text-[#6B7280]">BRECHA:</span>
-              <span
-                className={`font-bold ${
-                  delta >= 0 ? 'text-[#14B8A6]' : 'text-[#EF4444]'
-                }`}
-              >
-                {delta >= 0 ? '+' : ''}
-                {isFact ? formatGuaranies(delta, true) : formatTons(delta, 2)}
-              </span>
-            </div>
-          </div>
-        </div>
-
-        {/* Right Column: Comparative Momentum (MoM & YoY) (4 cols) */}
-        <div className="lg:col-span-4 flex flex-row lg:flex-col justify-between lg:justify-end gap-3 border-t lg:border-t-0 lg:border-l border-[#374151] pt-4 lg:pt-0 lg:pl-6 text-xs">
-          {/* MoM Delta */}
-          <div>
-            <div className="text-[11px] font-medium text-[#6B7280] uppercase tracking-wider mb-0.5">
-              Momentum Intermensual (MoM)
-            </div>
-            <div className="flex items-center gap-2 font-mono">
-              <span
-                className={`flex items-center font-bold text-sm ${
-                  momDelta !== null && momDelta >= 0 ? 'text-[#14B8A6]' : 'text-[#EF4444]'
-                }`}
-              >
-                {momDelta !== null && momDelta >= 0 ? (
-                  <ArrowUpRight className="h-4 w-4 mr-0.5" />
-                ) : (
-                  <ArrowDownRight className="h-4 w-4 mr-0.5" />
-                )}
-                {momDelta !== null ? `${momDelta >= 0 ? '+' : ''}${momDelta.toFixed(1)}%` : 'N/D'}
-              </span>
-              <span className="text-xs text-[#9CA3AF]">
-                vs {previousPoint ? previousPoint.periodo : 'mes anterior'}
-              </span>
-            </div>
-          </div>
-
-          {/* YoY Delta */}
-          <div>
-            <div className="text-[11px] font-medium text-[#6B7280] uppercase tracking-wider mb-0.5">
-              Crecimiento Interanual (YoY)
-            </div>
-            <div className="flex items-center gap-2 font-mono">
-              <span
-                className={`flex items-center font-bold text-sm ${
-                  yoyDelta !== null && yoyDelta >= 0 ? 'text-[#14B8A6]' : 'text-[#EF4444]'
-                }`}
-              >
-                {yoyDelta !== null && yoyDelta >= 0 ? (
-                  <ArrowUpRight className="h-4 w-4 mr-0.5" />
-                ) : (
-                  <ArrowDownRight className="h-4 w-4 mr-0.5" />
-                )}
-                {yoyDelta !== null ? `${yoyDelta >= 0 ? '+' : ''}${yoyDelta.toFixed(1)}%` : 'N/D'}
-              </span>
-              <span className="text-xs text-[#9CA3AF]">
-                vs {yoyPoint ? yoyPoint.periodo : 'año anterior'}
-              </span>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      {/* QUANTITATIVE BULLET / SEGMENTED SCALE VISUALIZATION */}
-      <div className="relative z-10 mt-6 pt-5 border-t border-[#374151]">
-        <div className="flex items-center justify-between text-xs text-[#9CA3AF] mb-2 font-medium">
-          <span>Escala Cuantitativa de Cumplimiento (Bullet Progression)</span>
-          <span className="flex items-center gap-3 text-[11px]">
-            <span className="flex items-center gap-1">
-              <span className="h-2 w-2 rounded-xs bg-[#EF4444]/70 inline-block" /> &lt;80% Crítico
-            </span>
-            <span className="flex items-center gap-1">
-              <span className="h-2 w-2 rounded-xs bg-[#F59E0B]/70 inline-block" /> 80-90% Alerta
-            </span>
-            <span className="flex items-center gap-1">
-              <span className="h-2 w-2 rounded-xs bg-[#3B82F6]/70 inline-block" /> 90-100% En Rango
-            </span>
-            <span className="flex items-center gap-1">
-              <span className="h-2 w-2 rounded-xs bg-[#14B8A6] inline-block" /> 100%+ Meta
-            </span>
+            {delta >= 0 ? 'Superávit' : 'Déficit'}
           </span>
         </div>
 
-        {/* The Track: 0% to 125% max scale */}
-        <div className="relative h-6 w-full rounded-md bg-[#111827] border border-[#374151] overflow-hidden flex">
-          {/* Qualitative background bands */}
-          <div className="h-full bg-[#EF4444]/10 border-r border-[#374151]/60" style={{ width: `${(80 / 125) * 100}%` }} />
-          <div className="h-full bg-[#F59E0B]/10 border-r border-[#374151]/60" style={{ width: `${(10 / 125) * 100}%` }} />
-          <div className="h-full bg-[#3B82F6]/10 border-r border-[#374151]/60" style={{ width: `${(10 / 125) * 100}%` }} />
-          <div className="h-full bg-[#14B8A6]/10" style={{ width: `${(25 / 125) * 100}%` }} />
-
-          {/* Actual Achievement Bar (Bullet Bar) */}
-          <div
-            className={`absolute top-1 bottom-1 left-0 rounded-xs transition-all duration-700 ${
-              compliance && compliance >= 100
-                ? 'bg-[#14B8A6]'
-                : compliance && compliance >= 90
-                ? 'bg-[#3B82F6]'
-                : 'bg-[#EF4444]'
-            }`}
-            style={{ width: `${(bulletPct / 125) * 100}%` }}
-          />
-
-          {/* Target Reference Marker at 100% (position 100/125 = 80%) */}
-          <div
-            className="absolute top-0 bottom-0 w-1 bg-white shadow-[0_0_8px_rgba(255,255,255,0.7)] z-20"
-            style={{ left: `${(100 / 125) * 100}%` }}
-            title="Meta Objetivo 100%"
-          />
+        <div
+          className={`mt-1.5 truncate text-xl font-semibold tracking-tight tabular-nums ${
+            delta >= 0 ? 'text-[#10B981]' : 'text-[#EF4444]'
+          }`}
+          title={`${delta > 0 ? '+' : ''}${isFact ? formatGuaranies(delta) : formatTons(delta, 2)}`}
+        >
+          {delta > 0 ? '+' : ''}
+          {isFact ? formatGuaranies(delta, true) : formatTons(delta, 2)}
         </div>
 
-        {/* Scale labels */}
-        <div className="relative mt-1.5 h-4 w-full text-[10px] font-mono text-[#6B7280]">
-          <span className="absolute left-0">0%</span>
-          <span className="absolute -translate-x-1/2" style={{ left: `${(80 / 125) * 100}%` }}>80%</span>
-          <span className="absolute -translate-x-1/2" style={{ left: `${(90 / 125) * 100}%` }}>90%</span>
-          <span className="absolute -translate-x-1/2 font-bold text-[#F9FAFB]" style={{ left: `${(100 / 125) * 100}%` }}>
-            META 100%
+        <div className="mt-2 flex items-center justify-between gap-2 border-t border-[#1E293B]/80 pt-1.5 text-[11px] tabular-nums">
+          <span className="truncate text-[#94A3B8]">
+            {isFact
+              ? `${kpis.diferenciaToneladas > 0 ? '+' : ''}${formatTons(kpis.diferenciaToneladas, 2)}`
+              : `${kpis.diferenciaFacturacion > 0 ? '+' : ''}${formatGuaranies(kpis.diferenciaFacturacion, true)}`}
           </span>
-          <span className="absolute right-0">125%</span>
+          <span className="shrink-0 text-[#64748B]">
+            {isFact ? 'Vol.' : 'Fact.'}
+          </span>
         </div>
       </div>
-    </div>
+
+      {/* 4. SECONDARY KPI 3: Cobertura de Clientes */}
+      <div className="flex flex-col justify-between rounded-[8px] border border-[#1E293B] bg-[#111622] px-3.5 py-3 min-w-0">
+        <div className="flex items-center justify-between gap-1">
+          <span className="text-[11px] font-medium uppercase tracking-[0.06em] text-[#94A3B8] truncate">
+            Cobertura
+          </span>
+          {!isProductFiltered && (
+            <span className={`text-[11px] font-medium tabular-nums ${covTextColor}`}>
+              {kpis.diferenciaCobertura > 0 ? '+' : ''}
+              {formatInteger(kpis.diferenciaCobertura)} cli
+            </span>
+          )}
+        </div>
+
+        <div className="mt-1.5 flex items-baseline justify-between gap-1">
+          <span className="truncate text-xl font-semibold tracking-tight text-[#F1F5F9] tabular-nums">
+            {isProductFiltered ? 'N/A' : formatPercent(kpis.cumplimientoCobertura)}
+          </span>
+          {!isProductFiltered && (
+            <span className="shrink-0 text-[11px] text-[#94A3B8] tabular-nums">
+              {formatInteger(kpis.clientesReales)} / {formatInteger(kpis.coberturaPlanificada)}
+            </span>
+          )}
+        </div>
+
+        <div className="mt-2 pt-1.5 border-t border-[#1E293B]/80">
+          {isProductFiltered ? (
+            <span className="block truncate text-[11px] text-[#64748B]">
+              Medida a nivel de ruta / zona
+            </span>
+          ) : (
+            <div className="h-1 w-full rounded-full bg-[#182030] overflow-hidden">
+              <div
+                className={`h-full rounded-full transition-all duration-500 ${covBarColor}`}
+                style={{ width: `${Math.min(Math.max(covPct, 0), 100)}%` }}
+              />
+            </div>
+          )}
+        </div>
+      </div>
+
+      {/* 5. SECONDARY KPI 4: Valorización / Tonelada & Densidad por Ruta */}
+      <div className="flex flex-col justify-between rounded-[8px] border border-[#1E293B] bg-[#111622] px-3.5 py-3 min-w-0">
+        <div className="flex items-center justify-between gap-1">
+          <span className="text-[11px] font-medium uppercase tracking-[0.06em] text-[#94A3B8] truncate">
+            Valor / Tonelada
+          </span>
+          <span className="text-[10px] font-medium text-[#64748B]">PYG</span>
+        </div>
+
+        <div
+          className="mt-1.5 truncate text-xl font-semibold tracking-tight text-[#F1F5F9] tabular-nums"
+          title={formatGuaranies(avgPricePerTon)}
+        >
+          {formatGuaranies(avgPricePerTon, true)}
+        </div>
+
+        <div className="mt-2 flex items-center justify-between gap-2 border-t border-[#1E293B]/80 pt-1.5 text-[11px] tabular-nums">
+          <span className="truncate text-[#94A3B8]" title={`Promedio por ruta: ${formatGuaranies(avgSalesPerRoute)}`}>
+            Ruta: {formatGuaranies(avgSalesPerRoute, true)}
+          </span>
+          <span className="shrink-0 text-[#64748B]">
+            {formatInteger(kpis.totalRutas)} rutas
+          </span>
+        </div>
+      </div>
+    </section>
   );
 };

@@ -209,26 +209,32 @@ export function formatPeriodDisplay(period: string): string {
 }
 
 /**
- * Currency Formatter: PYG Guaraníes
- * e.g. 8153562801 -> "₲ 8.153.562.801"
+ * Currency Formatter: PYG Guaraníes (strict es-PY: dots for thousands, commas for decimals)
+ * e.g. 8153562801 -> "₲ 8.153.562.801" | compact: "₲ 8.153,6M" | 12100000 compact -> "₲ 12,1M"
  */
 export function formatGuaranies(val: number | null | undefined, compact = false): string {
   if (val === null || val === undefined || isNaN(val)) return 'N/D';
-  if (compact && Math.abs(val) >= 1_000_000) {
-    if (Math.abs(val) >= 1_000_000_000) {
-      return `₲ ${(val / 1_000_000_000).toFixed(2)}B`;
-    }
-    return `₲ ${(val / 1_000_000).toFixed(1)}M`;
+  const sign = val < 0 ? '-' : '';
+  const absVal = Math.abs(val);
+
+  if (compact && absVal >= 1_000_000) {
+    const millions = absVal / 1_000_000;
+    const formattedM = new Intl.NumberFormat('es-PY', {
+      minimumFractionDigits: 1,
+      maximumFractionDigits: 1
+    }).format(millions);
+    return `${sign}₲ ${formattedM}M`;
   }
+
   const formatted = new Intl.NumberFormat('es-PY', {
     maximumFractionDigits: 0
-  }).format(Math.round(val));
-  return `₲ ${formatted}`;
+  }).format(Math.round(absVal));
+  return `${sign}₲ ${formatted}`;
 }
 
 /**
- * Toneladas Formatter
- * e.g. 673.03 -> "673.03 Ton"
+ * Toneladas Formatter (strict es-PY)
+ * e.g. 673.03 -> "673,03 Ton"
  */
 export function formatTons(val: number | null | undefined, decimals = 2): string {
   if (val === null || val === undefined || isNaN(val)) return 'N/D';
@@ -240,13 +246,37 @@ export function formatTons(val: number | null | undefined, decimals = 2): string
 }
 
 /**
- * Percentage Formatter
- * e.g. 94.5 -> "94.5%"
+ * Percentage Formatter (strict es-PY)
+ * e.g. 100.8 -> "100,8%"
  */
 export function formatPercent(val: number | null | undefined, decimals = 1): string {
   if (val === null || val === undefined || isNaN(val)) return 'N/D';
-  const formatted = val.toFixed(decimals);
+  const formatted = new Intl.NumberFormat('es-PY', {
+    minimumFractionDigits: decimals,
+    maximumFractionDigits: decimals
+  }).format(val);
   return `${formatted}%`;
+}
+
+/**
+ * Signed Percentage Formatter (strict es-PY)
+ * e.g. 0.8 -> "+0,8%" | -0.7 -> "-0,7%"
+ */
+export function formatSignedPercent(val: number | null | undefined, decimals = 1): string {
+  if (val === null || val === undefined || isNaN(val)) return 'N/D';
+  const sign = val > 0 ? '+' : '';
+  return `${sign}${formatPercent(val, decimals)}`;
+}
+
+/**
+ * Decimal Number Formatter (strict es-PY)
+ */
+export function formatDecimal(val: number | null | undefined, decimals = 2): string {
+  if (val === null || val === undefined || isNaN(val)) return 'N/D';
+  return new Intl.NumberFormat('es-PY', {
+    minimumFractionDigits: decimals,
+    maximumFractionDigits: decimals
+  }).format(val);
 }
 
 /**
